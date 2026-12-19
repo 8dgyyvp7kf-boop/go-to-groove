@@ -1,0 +1,270 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useStore } from '../state/store';
+import { CATEGORIES, GENRES, MAX_ORGANIZER_GENRES } from '../data/catalog';
+import { SAMPLE_ORGANIZER, VENUES } from '../data/sample';
+import { addDays, formatMonthDay, today, weekday, WEEKDAY_LONG } from '../lib/dates';
+import { describeRecurrence } from '../lib/recurrence';
+import { Chip, MultiChips } from '../components/ui';
+import { Close, Repeat } from '../components/Icons';
+import type { Category, EventSeries, Freq, Recurrence } from '../types';
+
+type RepeatChoice = 'none' | Freq | 'multi';
+type EndChoice = 'never' | 'date' | 'count';
+const UNIT: Record<Freq, string> = { daily: 'day', weekly: 'week', yearly: 'year' };
+
+export default function OrgCreateEvent() {
+  const { update } = useStore();
+  const navigate = useNavigate();
+  const t = today();
+
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState<Category>('concert');
+  const [genres, setGenres] = useState<string[]>([]);
+  const [venueId, setVenueId] = useState(SAMPLE_ORGANIZER.venueId);
+  const [date, setDate] = useState(t);
+  const [startTime, setStartTime] = useState('20:00');
+  const [endTime, setEndTime] = useState('23:00');
+  const [repeat, setRepeat] = useState<RepeatChoice>('none');
+  const [interval, setInterval] = useState(1);
+  const [weekdays, setWeekdays] = useState<number[]>([weekday(t)]);
+  const [skipWeekends, setSkipWeekends] = useState(false);
+  const [ends, setEnds] = useState<EndChoice>('never');
+  const [until, setUntil] = useState(addDays(t, 90));
+  const [times, setTimes] = useState(10);
+  const [extraDates, setExtraDates] = useState<string[]>([]);
+  const [free, setFree] = useState(false);
+  const [price, setPrice] = useState('');
+  const [ticketUrl, setTicketUrl] = useState('');
+  const [ages, setAges] = useState('All ages');
+  const [description, setDescription] = useState('');
+  const [error, setError] = useState('');
+
+  const recurring = repeat === 'daily' || repeat === 'weekly' || repeat === 'yearly';
+  const rule: Recurrence | undefined = recurring
+    ? {
+        freq: repeat,
+        interval,
+        weekdays: repeat === 'weekly' ? weekdays : undefined,
+        skipWeekends: repeat === 'daily' ? skipWeekends : undefined,
+        ends: ends === 'date' ? { kind: 'date', date: until } : ends === 'count' ? { kind: 'count', count: times } : { kind: 'never' },
+      }
+    : undefined;
+
+  const save = (status: 'live' | 'draft') => {
+    if (status === 'live') {
+      if (!title.trim()) return setError('Add an event name.');
+      if (repeat === 'weekly' && weekdays.length === 0) return setError('Pick at least one day of the week.');
+      if (recurring && ends === 'date' && until < date) return setError('The last date is before the first one.');
+    }
+    const series: EventSeries = {
+      id: `my-${Date.now().toString(36)}`,
+      title: title.trim() || 'Untitled event',
+      category,
+      genres: category === 'concert' ? genres : [],
+      venueId,
+      start: date,
+      startTime,
+      endTime,
+      recurrence: rule,
+      extraDates: repeat === 'multi' ? extraDates.filter(Boolean) : undefined,
+      free,
+      price: free ? undefined : price || undefined,
+      ages,
+      ticketUrl: ticketUrl || undefined,
+      description: description.trim() || 'Details from the organizer coming soon.',
+      organizerId: SAMPLE_ORGANIZER.id,
+      status,
+    };
+    update((s) => ({ ...s, createdEvents: [...s.createdEvents, series] }));
+    navigate('/org');
+  };
+
+  return (
+    <div className="screen">
+      <div className="between" style={{ flex: 'none', height: 64, padding: '0 12px', alignItems: 'center', borderBottom: '1px solid var(--line)' }}>
+        <button type="button" className="icon-btn" aria-label="Close" onClick={() => navigate('/org')}>
+          <Close />
+        </button>
+        <h1 style={{ fontSize: 20 }}>New event</h1>
+        <button type="button" className="link-btn" style={{ textDecoration: 'none' }} onClick={() => save('draft')}>
+          Save draft
+        </button>
+      </div>
+      <main className="scroll" style={{ gap: 26, paddingTop: 20 }}>
+        <section className="stack" style={{ gap: 14 }}>
+          <h2>The basics</h2>
+          <label className="lbl">
+            Event name
+            <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          <div className="stack" style={{ gap: 8 }}>
+            <span className="label">Category</span>
+            <div className="chips">
+              {CATEGORIES.map((c) => (
+                <Chip key={c.id} role="radio" on={category === c.id} onClick={() => setCategory(c.id)}>
+                  {c.single}
+                </Chip>
+              ))}
+            </div>
+          </div>
+          {category === 'concert' && (
+            <div className="stack" style={{ gap: 8 }}>
+              <div className="between">
+                <span className="label">Music genres</span>
+                <span className="small">Pick up to {MAX_ORGANIZER_GENRES} · {genres.length} chosen</span>
+              </div>
+              <MultiChips options={GENRES} value={genres} onChange={setGenres} max={MAX_ORGANIZER_GENRES} />
+            </div>
+          )}
+        </section>
+
+        <section className="stack">
+          <h2>Where</h2>
+          <label className="lbl">
+            Venue
+            <select className="field" value={venueId} onChange={(e) => setVenueId(e.target.value)}>
+              {VENUES.map((v) => (
+                <option key={v.id} value={v.id}>{v.name} · {v.type}</option>
+              ))}
+            </select>
+          </label>
+          <span className="small">Venues come from a list, so distances in the app are exact.</span>
+        </section>
+
+        <section className="stack" style={{ gap: 14 }}>
+          <h2>When</h2>
+          <label className="lbl">
+            {recurring ? 'First date' : 'Date'}
+            <input className="field" type="date" value={date} min={t} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          </label>
+          <div className="grid2" style={{ gap: 10 }}>
+            <label className="lbl">Starts<input className="field" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} /></label>
+            <label className="lbl">Ends<input className="field" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} /></label>
+          </div>
+          <div className="stack" style={{ gap: 8 }}>
+            <span className="label" id="repeats">Repeats</span>
+            <div className="chips" role="radiogroup" aria-labelledby="repeats" style={{ gap: 6 }}>
+              {([['none', 'Once'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['yearly', 'Yearly'], ['multi', 'Several dates']] as [RepeatChoice, string][]).map(([id, label]) => (
+                <Chip key={id} role="radio" on={repeat === id} onClick={() => { setRepeat(id); setInterval(1); }}>
+                  {label}
+                </Chip>
+              ))}
+            </div>
+
+            {recurring && rule && (
+              <div className="card stack" style={{ gap: 14, marginTop: 4 }}>
+                <div className="between" style={{ alignItems: 'center' }}>
+                  <span id="every" style={{ fontSize: 14, fontWeight: 600 }}>Every</span>
+                  <div className="row" role="group" aria-labelledby="every" style={{ gap: 8 }}>
+                    <button type="button" className="btn quiet" style={{ width: 44, minHeight: 44, padding: 0, fontSize: 20 }} aria-label="Fewer" onClick={() => setInterval(Math.max(1, interval - 1))}>−</button>
+                    <span aria-live="polite" style={{ minWidth: 76, textAlign: 'center', fontWeight: 700 }}>
+                      {interval} {UNIT[repeat]}{interval === 1 ? '' : 's'}
+                    </span>
+                    <button type="button" className="btn quiet" style={{ width: 44, minHeight: 44, padding: 0, fontSize: 20 }} aria-label="More" onClick={() => setInterval(Math.min(30, interval + 1))}>+</button>
+                  </div>
+                </div>
+                {repeat === 'daily' && (
+                  <label className="check-row" style={{ fontSize: 14 }}>
+                    Skip weekends
+                    <input type="checkbox" checked={skipWeekends} onChange={() => setSkipWeekends(!skipWeekends)} />
+                  </label>
+                )}
+                {repeat === 'weekly' && (
+                  <div className="stack" style={{ gap: 8 }}>
+                    <span className="label">On these days</span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+                      {WEEKDAY_LONG.map((name, i) => {
+                        const on = weekdays.includes(i);
+                        return (
+                          <button key={name} type="button" className={`chip${on ? ' on' : ''}`} style={{ padding: 0, borderRadius: 10, fontWeight: 600, fontSize: 13 }} aria-pressed={on} aria-label={name}
+                            onClick={() => setWeekdays(on ? weekdays.filter((x) => x !== i) : [...weekdays, i])}>
+                            {name[0]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {repeat === 'yearly' && (
+                  <span style={{ fontSize: 14, color: 'var(--ink-2)' }}>
+                    On <strong>{formatMonthDay(date)}</strong>, the first date above. Good for festivals, anniversaries and annual fundraisers.
+                  </span>
+                )}
+                <div className="stack" style={{ gap: 8 }}>
+                  <span className="label" id="ends">Ends</span>
+                  <div className="chips" role="radiogroup" aria-labelledby="ends" style={{ gap: 6 }}>
+                    {([['never', 'Never'], ['date', 'On a date'], ['count', 'After a number of times']] as [EndChoice, string][]).map(([id, label]) => (
+                      <Chip key={id} role="radio" on={ends === id} onClick={() => setEnds(id)}>{label}</Chip>
+                    ))}
+                  </div>
+                  {ends === 'date' && (
+                    <label className="lbl">Last date<input className="field" type="date" value={until} min={date} onChange={(e) => e.target.value && setUntil(e.target.value)} /></label>
+                  )}
+                  {ends === 'count' && (
+                    <label className="lbl">Number of times<input className="field" type="number" min={2} max={500} value={times} onChange={(e) => setTimes(Math.max(1, Number(e.target.value) || 1))} /></label>
+                  )}
+                </div>
+                <div className="info row" style={{ alignItems: 'flex-start', gap: 8 }}>
+                  <Repeat size={16} style={{ flex: 'none', marginTop: 2 }} />
+                  <span>
+                    <strong>{describeRecurrence(date, rule, startTime)}</strong>
+                    <br />
+                    Each date shows up in search on its own. You can cancel one date without changing the rest.
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {repeat === 'multi' && (
+              <div className="stack">
+                {extraDates.map((d, i) => (
+                  <div key={i} className="row">
+                    <label className="lbl" style={{ flex: 1 }}>
+                      <span className="sr">Extra date {i + 1}</span>
+                      <input className="field" type="date" value={d} min={t} onChange={(e) => setExtraDates(extraDates.map((x, j) => (j === i ? e.target.value : x)))} />
+                    </label>
+                    <button type="button" className="icon-btn" aria-label={`Remove date ${i + 1}`} onClick={() => setExtraDates(extraDates.filter((_, j) => j !== i))}>
+                      <Close size={18} />
+                    </button>
+                  </div>
+                ))}
+                <button type="button" className="btn quiet" style={{ borderStyle: 'dashed', fontSize: 14 }} onClick={() => setExtraDates([...extraDates, addDays(extraDates.at(-1) ?? date, 1)])}>
+                  + Add another date
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="stack" style={{ gap: 14 }}>
+          <h2>Tickets</h2>
+          <label className="check-row">
+            Free event
+            <input type="checkbox" checked={free} onChange={() => setFree(!free)} />
+          </label>
+          {!free && <label className="lbl">Price<input className="field" value={price} placeholder="For example $15, or $10 to $20" onChange={(e) => setPrice(e.target.value)} /></label>}
+          <label className="lbl">Ticket or RSVP link<input className="field" type="url" placeholder="https://" value={ticketUrl} onChange={(e) => setTicketUrl(e.target.value)} /></label>
+          <label className="lbl">
+            Age limit
+            <select className="field" value={ages} onChange={(e) => setAges(e.target.value)}>
+              <option>All ages</option>
+              <option>18+</option>
+              <option>21+</option>
+            </select>
+          </label>
+        </section>
+
+        <section className="stack">
+          <h2><label htmlFor="desc">Description</label></h2>
+          <textarea id="desc" className="field" rows={5} placeholder="Who's playing, what to expect, dress code" value={description} onChange={(e) => setDescription(e.target.value)} />
+        </section>
+        {error && <div className="info" role="alert" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
+      </main>
+      <div className="footer">
+        <button type="button" className="btn big" onClick={() => navigate('/org')}>Cancel</button>
+        <button type="button" className="btn primary big" style={{ flex: 1.4 }} onClick={() => save('live')}>Publish event</button>
+      </div>
+    </div>
+  );
+}

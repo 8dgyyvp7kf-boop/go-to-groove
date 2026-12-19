@@ -1,0 +1,97 @@
+import { Link } from 'react-router-dom';
+import { search, useStore } from '../state/store';
+import { CATEGORIES, DISCOVER_CHIPS, categoryInfo } from '../data/catalog';
+import { monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday } from '../lib/dates';
+import { Chip, Empty, EventCard, Screen } from '../components/ui';
+import { Pin, Search, Sliders } from '../components/Icons';
+
+export default function Discover() {
+  const store = useStore();
+  const { state, update } = store;
+  const f = state.filters;
+  const results = search(store);
+  const week = nextDays(today(), 7);
+  const extraFilters = f.genres.length + f.venueTypes.length + f.times.length + (f.categories.length > 1 ? 1 : 0);
+
+  const setFilters = (patch: Partial<typeof f>) => update((s) => ({ ...s, filters: { ...s.filters, ...patch } }));
+  const toggleDay = (d: string) => setFilters({ days: f.days.includes(d) ? f.days.filter((x) => x !== d) : [...f.days, d].sort() });
+  const single = f.categories.length === 1 ? f.categories[0] : null;
+
+  return (
+    <Screen>
+      <div className="between" style={{ alignItems: 'center' }}>
+        <div className="row" style={{ gap: 8 }}>
+          <Pin size={20} />
+          <div className="stack" style={{ gap: 0 }}>
+            <span className="small">Near you</span>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>Current location</span>
+          </div>
+        </div>
+        <Link to="/filters" className="icon-btn dark" aria-label={extraFilters ? `Filters, ${extraFilters} on` : 'Filters'}>
+          <Sliders size={20} />
+        </Link>
+      </div>
+      <h1 style={{ marginTop: -6 }}>Discover</h1>
+      <label className="search">
+        <Search size={18} />
+        <span className="sr">Search</span>
+        <input type="search" placeholder="Search events, venues, genres" value={f.query} onChange={(e) => setFilters({ query: e.target.value })} />
+      </label>
+      <div className="stack" style={{ gap: 8 }}>
+        <div className="between">
+          <span className="label">{monthYear(week[0])}</span>
+          <span className="small">Tap days to add or remove</span>
+        </div>
+        <div className="days">
+          {week.map((d) => {
+            const on = f.days.includes(d);
+            return (
+              <button key={d} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => toggleDay(d)}>
+                <span className="d">{WEEKDAY_SHORT[weekday(d)]}</span>
+                <span className="n">{parseDate(d).getDate()}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="chips scroll-x">
+        <Chip on={f.categories.length === 0} onClick={() => setFilters({ categories: [] })}>All</Chip>
+        {DISCOVER_CHIPS.map((c) => (
+          <Chip key={c} on={single === c} onClick={() => setFilters({ categories: [c] })}>
+            {categoryInfo(c).plural}
+          </Chip>
+        ))}
+      </div>
+      <div className="between" style={{ alignItems: 'center', marginBottom: -6 }}>
+        <span className="muted" style={{ color: 'var(--muted)' }}>
+          <strong style={{ color: 'var(--ink)' }}>{results.length} {results.length === 1 ? 'event' : 'events'}</strong> · nearest first
+        </span>
+        <Link to="/filters" style={{ fontSize: 13, fontWeight: 600 }}>
+          Within {f.maxMiles} mi{extraFilters ? ` · ${extraFilters} more` : ''}
+        </Link>
+      </div>
+      <div className="stack">
+        {results.map((o) => (
+          <EventCard
+            key={o.key}
+            o={o}
+            extra={
+              state.myGenres.some((g) => o.series.genres.includes(g)) ? <span className="note">Matches your genres</span> : null
+            }
+          />
+        ))}
+        {results.length === 0 && (
+          <Empty>
+            No events match. {f.days.length === 0 ? '' : 'Add more days, '}widen your distance or clear some <Link to="/filters">filters</Link>.
+          </Empty>
+        )}
+      </div>
+      {f.categories.length > 1 && (
+        <p className="small">Showing {f.categories.map((c) => CATEGORIES.find((x) => x.id === c)!.plural).join(', ')}.</p>
+      )}
+      <Link to={state.organizerSignedUp ? '/org' : '/org/signup'} className="btn quiet" style={{ textDecoration: 'none', borderStyle: 'dashed' }}>
+        Host events? List them for free
+      </Link>
+    </Screen>
+  );
+}
