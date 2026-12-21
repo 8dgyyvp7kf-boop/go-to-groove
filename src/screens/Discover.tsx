@@ -3,13 +3,15 @@ import { search, useStore } from '../state/store';
 import { CATEGORIES, DISCOVER_CHIPS, categoryInfo } from '../data/catalog';
 import { monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday } from '../lib/dates';
 import { Chip, Empty, EventCard, Screen } from '../components/ui';
-import { Person, Pin, Search, Sliders } from '../components/Icons';
+import { Person, Pin, Plus, Search, Sliders } from '../components/Icons';
 import LocationPicker from '../components/LocationPicker';
 
 export default function Discover() {
   const store = useStore();
   const { state, update } = store;
   const f = state.filters;
+  /** Organizers go straight to a new listing; everyone else signs up as an organizer first. */
+  const postEventPath = state.organizerSignedUp ? '/org/new' : '/org/signup';
   const results = search(store);
   const week = nextDays(today(), 7);
   const extraFilters = f.genres.length + f.venueTypes.length + f.times.length + (f.categories.length > 1 ? 1 : 0);
@@ -39,15 +41,26 @@ export default function Discover() {
           </div>
         </Link>
         <div className="row" style={{ gap: 8 }}>
-          <Link to="/account" className="icon-btn" aria-label="Account and settings">
-            <Person size={20} />
-          </Link>
+          {store.mode === 'live' && !store.account ? (
+            <Link to="/signin?next=/" className="btn quiet" style={{ textDecoration: 'none' }}>
+              Sign in
+            </Link>
+          ) : (
+            <Link to="/account" className="icon-btn" aria-label="Account and settings">
+              <Person size={20} />
+            </Link>
+          )}
           <Link to="/filters" className="icon-btn dark" aria-label={extraFilters ? `Filters, ${extraFilters} on` : 'Filters'}>
             <Sliders size={20} />
           </Link>
         </div>
       </div>
-      <h1 style={{ marginTop: -6 }}>Discover</h1>
+      <div className="between" style={{ marginTop: -6, alignItems: 'center' }}>
+        <h1>Discover</h1>
+        <Link to={postEventPath} className="btn primary" style={{ textDecoration: 'none', gap: 6 }}>
+          <Plus size={18} /> Post an event
+        </Link>
+      </div>
       <label className="search">
         <Search size={18} />
         <span className="sr">Search</span>
@@ -106,8 +119,8 @@ export default function Discover() {
       {f.categories.length > 1 && (
         <p className="small">Showing {f.categories.map((c) => CATEGORIES.find((x) => x.id === c)!.plural).join(', ')}.</p>
       )}
-      <Link to={state.organizerSignedUp ? '/org' : '/org/signup'} className="btn quiet" style={{ textDecoration: 'none', borderStyle: 'dashed' }}>
-        Host events? List them for free
+      <Link to={postEventPath} className="btn quiet" style={{ textDecoration: 'none', borderStyle: 'dashed' }}>
+        Host events? Post an event for free
       </Link>
     </Screen>
   );

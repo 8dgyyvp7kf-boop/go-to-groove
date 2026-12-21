@@ -34,6 +34,8 @@ h2 { font-size: 18px; font-weight: 600; }
 /* One phone-width column, centred on wider screens. */
 .screen { max-width: 480px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; background: var(--ground); position: relative; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+/* The page scrolls, so nothing inside it should be squeezed (rows that scroll sideways would shrink to nothing). */
+.scroll > * { flex-shrink: 0; }
 .footer { flex: none; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); display: flex; gap: 10px; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
 .row { display: flex; align-items: center; gap: 10px; }
