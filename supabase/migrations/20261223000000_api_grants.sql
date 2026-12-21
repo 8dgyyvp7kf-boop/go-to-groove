@@ -27,3 +27,7 @@ revoke execute on function public.claim_preview(text) from public;
 revoke execute on function public.claim_organizer(text) from public, anon;
 grant execute on function public.claim_preview(text) to anon, authenticated;
 grant execute on function public.claim_organizer(text) to authenticated;
+
+-- From 20261222000100_event_images.sql
+revoke execute on function public.owns_image_folder(text) from public, anon;
+grant execute on function public.owns_image_folder(text) to authenticated;
