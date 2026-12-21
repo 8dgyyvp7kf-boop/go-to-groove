@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../state/store';
 import { CATEGORIES, GENRES, MAX_ORGANIZER_GENRES } from '../data/catalog';
 import VenueForm from '../components/VenueForm';
+import ImagePicker from '../components/ImagePicker';
 import { addDays, formatMonthDay, today, weekday, WEEKDAY_LONG } from '../lib/dates';
 import { describeRecurrence } from '../lib/recurrence';
 import { Chip, MultiChips } from '../components/ui';
@@ -43,6 +44,8 @@ export default function OrgCreateEvent() {
   const [ticketUrl, setTicketUrl] = useState(ex?.ticketUrl ?? '');
   const [ages, setAges] = useState(ex?.ages ?? 'All ages');
   const [description, setDescription] = useState(ex?.description ?? '');
+  const [imageUrl, setImageUrl] = useState<string | undefined>(ex?.imageUrl);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -62,6 +65,7 @@ export default function OrgCreateEvent() {
 
   const save = async (status: 'live' | 'draft') => {
     setError('');
+    if (uploading) return setError('Wait for the image to finish uploading.');
     if (!venueId || addingVenue) return setError('Choose where the event is, or finish adding the venue.');
     if (status === 'live') {
       if (!title.trim()) return setError('Add an event name.');
@@ -86,6 +90,7 @@ export default function OrgCreateEvent() {
       ages,
       ticketUrl: ticketUrl || undefined,
       description: description.trim(),
+      imageUrl,
       organizerId: store.organizer!.id,
       status,
     };
@@ -118,6 +123,7 @@ export default function OrgCreateEvent() {
             Event name
             <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} />
           </label>
+          <ImagePicker value={imageUrl} onChange={setImageUrl} onBusy={setUploading} />
           <div className="stack" style={{ gap: 8 }}>
             <span className="label">Category</span>
             <div className="chips">

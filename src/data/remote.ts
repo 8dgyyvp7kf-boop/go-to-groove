@@ -412,6 +412,15 @@ export async function saveEvent(organizerId: string, s: EventSeries, isNew: bool
   return toSeries(check(res) as EventRow);
 }
 
+/** Uploads an event's main image into the organizer's folder and returns its public address. */
+export async function uploadEventImage(organizerId: string, image: Blob): Promise<string> {
+  const path = `${organizerId}/${crypto.randomUUID()}.jpg`;
+  const bucket = db().storage.from('event-images');
+  const { error } = await bucket.upload(path, image, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
+  if (error) throw new Error(error.message);
+  return bucket.getPublicUrl(path).data.publicUrl;
+}
+
 /** Many listings at once, from a spreadsheet. */
 export async function saveEvents(organizerId: string, list: EventSeries[]): Promise<number> {
   if (!list.length) return 0;

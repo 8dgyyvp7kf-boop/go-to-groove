@@ -26,6 +26,21 @@ insert into events (id, organizer_id, venue_id, title, category, start_date, sta
 insert into events (organizer_id, venue_id, title, category, start_date, start_time, status)
   values ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Secret draft', 'concert', '2026-12-24', '20:00', 'draft');
 select pg_temp.check((select count(*) from events) = 2, 'organizer sees own draft');
+-- Event images: A can upload into their organizer's folder, not anyone else's.
+insert into storage.objects (bucket_id, name) values ('event-images', '10000000-0000-0000-0000-000000000001/poster.jpg');
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('event-images', '10000000-0000-0000-0000-0000000000ff/poster.jpg');
+  raise exception 'FAILED: uploaded into another organizer''s folder';
+exception when insufficient_privilege then raise notice 'ok: cannot upload into another organizer''s folder';
+end $$;
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('event-images', 'poster.jpg');
+  raise exception 'FAILED: uploaded outside a folder';
+exception when insufficient_privilege then raise notice 'ok: cannot upload outside an organizer folder';
+end $$;
+update events set image_url = 'https://example.supabase.co/storage/v1/object/public/event-images/10000000-0000-0000-0000-000000000001/poster.jpg' where title = 'Blues Jam';
+select pg_temp.check((select count(*) from storage.objects) = 1, 'organizer uploads an event image');
+
 -- A cannot mark themself verified
 do $$ begin
   update organizers set verified = true;
@@ -141,6 +156,12 @@ reset role;
 -- Signed-out visitors can search live events but cannot delete accounts.
 set role anon;
 select pg_temp.check((select count(*) from events_near(40.0, -75.0, 5, '2026-12-19', '2026-12-31')) = 0, 'anon search works');
+-- B (still here) cannot upload as signed-out visitor
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('event-images', '10000000-0000-0000-0000-0000000000c1/x.jpg');
+  raise exception 'FAILED: anon uploaded';
+exception when insufficient_privilege then raise notice 'ok: signed-out visitors cannot upload';
+end $$;
 do $$ begin
   perform delete_my_account();
   raise exception 'FAILED: anon ran delete_my_account';

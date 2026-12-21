@@ -3,13 +3,13 @@ import { CATEGORIES, GENRES, MAX_ORGANIZER_GENRES } from '../data/catalog';
 import { toDateStr, weekday } from './dates';
 import type { Category, EventSeries, Recurrence, Venue } from '../types';
 
-export const CSV_COLUMNS = ['title', 'category', 'date', 'start_time', 'end_time', 'venue', 'genres', 'repeats', 'repeat_until', 'free', 'price', 'ages', 'ticket_url', 'description'] as const;
+export const CSV_COLUMNS = ['title', 'category', 'date', 'start_time', 'end_time', 'venue', 'genres', 'repeats', 'repeat_until', 'free', 'price', 'ages', 'ticket_url', 'image_url', 'description'] as const;
 
 export const CSV_TEMPLATE =
   CSV_COLUMNS.join(',') +
   '\n' +
-  'Blues Jam,concert,2027-01-07,20:00,23:00,The Blue Room,Blues;Soul & Funk,weekly,2027-06-30,no,$10,21+,https://example.com/tickets,"Open jam, bring your instrument"\n' +
-  'Sunday Yoga,workout,2027-01-10,09:00,10:00,The Blue Room,,none,,yes,,All ages,,All levels welcome\n';
+  'Blues Jam,concert,2027-01-07,20:00,23:00,The Blue Room,Blues;Soul & Funk,weekly,2027-06-30,no,$10,21+,https://example.com/tickets,,"Open jam, bring your instrument"\n' +
+  'Sunday Yoga,workout,2027-01-10,09:00,10:00,The Blue Room,,none,,yes,,All ages,,,All levels welcome\n';
 
 /** Splits CSV text into rows of cells. Handles quoted cells with commas, quotes and line breaks. */
 export function parseCsv(text: string): string[][] {
@@ -128,6 +128,8 @@ export function rowsToEvents(rows: string[][], venues: Venue[], organizerId: str
     } else if (!['none', 'once', ''].includes(repeats)) issues.push(`repeats "${get('repeats')}" should be none, daily, weekly or yearly`);
     const ticketUrl = get('ticket_url');
     if (ticketUrl && !/^https?:\/\//.test(ticketUrl)) issues.push('ticket link should start with https://');
+    const imageUrl = get('image_url');
+    if (imageUrl && !/^https:\/\/\S+$/.test(imageUrl)) issues.push('image link should start with https://');
 
     if (issues.length) {
       problems.push(`Row ${line}: ${issues.join('; ')}.`);
@@ -148,6 +150,7 @@ export function rowsToEvents(rows: string[][], venues: Venue[], organizerId: str
       price: free ? undefined : get('price') || undefined,
       ages: get('ages') || 'All ages',
       ticketUrl: ticketUrl || undefined,
+      imageUrl: imageUrl || undefined,
       description: get('description'),
       organizerId,
       status: 'live',

@@ -8,6 +8,7 @@ import { addDays, timeOfDay, today, type TimeOfDay } from '../lib/dates';
 import { datesBetween } from '../lib/recurrence';
 import { relativeMiles } from '../lib/geo';
 import { isLive } from '../lib/config';
+import { blobToDataUrl, imageProblem, shrinkImage } from '../lib/image';
 import { supabase } from '../lib/supabase';
 import * as remote from '../data/remote';
 import { SAMPLE_ORGANIZER, SAMPLE_REQUEST, sampleFriends } from '../data/sample';
@@ -137,6 +138,8 @@ export interface Store {
   claimOrganizer: (code: string) => Promise<Organizer>;
   addVenue: (v: { name: string; type: string; address: string; lat: number; lng: number }) => Promise<Venue>;
   saveEvent: (s: EventSeries, isNew: boolean) => Promise<EventSeries>;
+  /** Prepares and stores an event's main image; returns the address to save as its imageUrl. */
+  uploadEventImage: (file: File) => Promise<string>;
   saveEvents: (list: EventSeries[]) => Promise<number>;
 
   sendCode: (email: string) => Promise<void>;
@@ -516,6 +519,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [organizer, merge],
   );
 
+  const uploadEventImage = useCallback<Store['uploadEventImage']>(
+    async (file) => {
+      const problem = imageProblem(file);
+      if (problem) throw new Error(problem);
+      // The preview keeps a smaller copy in the browser; the live app uploads a full-size one.
+      if (!isLive) return blobToDataUrl(await shrinkImage(file, 900, 0.8));
+      if (!organizer) throw new Error('Set up your organizer profile first.');
+      return remote.uploadEventImage(organizer.id, await shrinkImage(file));
+    },
+    [organizer],
+  );
+
   const saveEvent = useCallback<Store['saveEvent']>(
     async (s, isNew) => {
       if (!isLive) {
@@ -640,6 +655,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     claimOrganizer,
     addVenue,
     saveEvent,
+    uploadEventImage,
     saveEvents,
     sendCode,
     verifyCode,
