@@ -3,7 +3,8 @@ import { search, useStore } from '../state/store';
 import { CATEGORIES, DISCOVER_CHIPS, categoryInfo } from '../data/catalog';
 import { monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday } from '../lib/dates';
 import { Chip, Empty, EventCard, Screen } from '../components/ui';
-import { Pin, Search, Sliders } from '../components/Icons';
+import { Person, Pin, Search, Sliders } from '../components/Icons';
+import LocationPicker from '../components/LocationPicker';
 
 export default function Discover() {
   const store = useStore();
@@ -16,20 +17,35 @@ export default function Discover() {
   const setFilters = (patch: Partial<typeof f>) => update((s) => ({ ...s, filters: { ...s.filters, ...patch } }));
   const toggleDay = (d: string) => setFilters({ days: f.days.includes(d) ? f.days.filter((x) => x !== d) : [...f.days, d].sort() });
   const single = f.categories.length === 1 ? f.categories[0] : null;
+  const live = store.mode === 'live';
+
+  if (live && !state.location) {
+    return (
+      <Screen>
+        <h1>Discover</h1>
+        <LocationPicker />
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
       <div className="between" style={{ alignItems: 'center' }}>
-        <div className="row" style={{ gap: 8 }}>
+        <Link to="/location" className="row" style={{ gap: 8, textDecoration: 'none' }} aria-label="Change location">
           <Pin size={20} />
           <div className="stack" style={{ gap: 0 }}>
             <span className="small">Near you</span>
-            <span style={{ fontSize: 15, fontWeight: 600 }}>Current location</span>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>{live ? (state.location?.label ?? 'Set your location') : 'Sample events'}</span>
           </div>
-        </div>
-        <Link to="/filters" className="icon-btn dark" aria-label={extraFilters ? `Filters, ${extraFilters} on` : 'Filters'}>
-          <Sliders size={20} />
         </Link>
+        <div className="row" style={{ gap: 8 }}>
+          <Link to="/account" className="icon-btn" aria-label="Account and settings">
+            <Person size={20} />
+          </Link>
+          <Link to="/filters" className="icon-btn dark" aria-label={extraFilters ? `Filters, ${extraFilters} on` : 'Filters'}>
+            <Sliders size={20} />
+          </Link>
+        </div>
       </div>
       <h1 style={{ marginTop: -6 }}>Discover</h1>
       <label className="search">
@@ -80,7 +96,8 @@ export default function Discover() {
             }
           />
         ))}
-        {results.length === 0 && (
+        {results.length === 0 && store.loading && <Empty>Finding events near you…</Empty>}
+        {results.length === 0 && !store.loading && (
           <Empty>
             No events match. {f.days.length === 0 ? '' : 'Add more days, '}widen your distance or clear some <Link to="/filters">filters</Link>.
           </Empty>

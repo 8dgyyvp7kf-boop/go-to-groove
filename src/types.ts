@@ -38,9 +38,20 @@ export interface Venue {
   name: string;
   type: string;
   address: string;
-  /** Sample data only: miles east (dx) and north (dy) of the person's location. */
+  /** Real position. Sample venues have none. */
+  lat?: number;
+  lng?: number;
+  /** Miles east (dx) and north (dy) of the person's location. Worked out from lat/lng for real venues. */
   dx: number;
   dy: number;
+  organizerId?: string | null;
+}
+
+/** Where the person is searching from. */
+export interface Place {
+  lat: number;
+  lng: number;
+  label: string;
 }
 
 /** One listing. With a recurrence it stands for a whole series of dates. */
@@ -67,6 +78,25 @@ export interface EventSeries {
   description: string;
   organizerId: string;
   status: 'live' | 'draft' | 'imported';
+  /** 'organizer', or where an imported listing came from, such as 'ticketmaster'. */
+  source?: string;
+  imageUrl?: string;
+}
+
+export interface Organizer {
+  id: string;
+  name: string;
+  role: string;
+  website?: string;
+  verified: boolean;
+}
+
+export interface FriendRequest {
+  id: string;
+  name: string;
+  handle: string;
+  initials: string;
+  color: string;
 }
 
 /** One date of a listing: what people search, save and go to. */

@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { friendsList, parseKey, useStore } from '../state/store';
+import { parseKey, useStore } from '../state/store';
 import { formatShort, formatTime, today } from '../lib/dates';
 import { Avatar, Empty } from '../components/ui';
 import { Back, Bookmark } from '../components/Icons';
@@ -8,9 +8,10 @@ import type { Occurrence, Plan } from '../types';
 /** A friend's shared saved list, as the person sees it. */
 export default function FriendList() {
   const { id } = useParams();
-  const { state, update, occurrence } = useStore();
+  const store = useStore();
+  const { state, update, occurrence, friends } = store;
   const navigate = useNavigate();
-  const friend = friendsList(state).find((f) => f.id === id);
+  const friend = friends.find((f) => f.id === id);
   const t = today();
 
   if (!friend) {
@@ -94,6 +95,26 @@ export default function FriendList() {
         <div className="card" style={{ background: 'var(--well)', border: 0, fontSize: 13, lineHeight: 1.5 }}>
           Distances are from <strong>your</strong> location. Only {first}'s friends can see this list. {first}'s location and hidden events are never shown.
         </div>
+        {store.mode === 'live' && (
+          <div className="grid2">
+            <button
+              type="button"
+              className="btn quiet"
+              style={{ fontSize: 14 }}
+              onClick={() => confirm(`Remove ${friend.name} as a friend?`) && store.removeFriend(friend.id).then(() => navigate('/friends'))}
+            >
+              Remove friend
+            </button>
+            <button
+              type="button"
+              className="btn quiet"
+              style={{ fontSize: 14, color: '#a3360b' }}
+              onClick={() => confirm(`Block ${friend.name}? They won't be able to send you requests or see your list.`) && store.blockPerson(friend.id).then(() => navigate('/friends'))}
+            >
+              Block
+            </button>
+          </div>
+        )}
       </main>
     </div>
   );

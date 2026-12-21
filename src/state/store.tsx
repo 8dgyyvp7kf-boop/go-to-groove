@@ -1,8 +1,16 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Category, DateStr, EventSeries, Friend, Occurrence, Plan, Reminder } from '../types';
+// The app's state. Two modes:
+// - live: a database is configured (see src/lib/config.ts). Real events near the person's location, real accounts.
+// - demo: no database. Sample events placed around the person, friends and organizer made up.
+// Screens use the same store either way.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Category, DateStr, EventSeries, Friend, FriendRequest, Occurrence, Organizer, Place, Plan, Reminder, Venue } from '../types';
 import { addDays, timeOfDay, today, type TimeOfDay } from '../lib/dates';
 import { datesBetween } from '../lib/recurrence';
-import { SAMPLE_REQUEST, sampleEvents, sampleFriends, VENUES } from '../data/sample';
+import { relativeMiles } from '../lib/geo';
+import { isLive } from '../lib/config';
+import { supabase } from '../lib/supabase';
+import * as remote from '../data/remote';
+import { SAMPLE_ORGANIZER, SAMPLE_REQUEST, sampleEvents, sampleFriends, VENUES } from '../data/sample';
 
 export interface Filters {
   /** The days the person wants events on. Empty means the next 7 days. */
@@ -24,21 +32,26 @@ export interface State {
   myGenres: string[];
   myTypes: Category[];
   filters: Filters;
+  /** Where the person searches from. Live mode only; sample events are placed around wherever they are. */
+  location: Place | null;
   plans: Record<string, Plan>;
   reminders: Record<string, Reminder>;
   sharing: 'private' | 'friends';
   hiddenFromFriends: string[];
+  // Demo mode only below.
   request: 'pending' | 'accepted' | 'declined';
   organizerSignedUp: boolean;
-  /** Listings the organizer created in this prototype. */
   createdEvents: EventSeries[];
-  /** Organizer changes to sample listings, such as cancelled dates. */
+  createdVenues: Venue[];
   sampleChanges: Record<string, Partial<EventSeries>>;
   /** Sample dates are relative to this day; a new day re-seeds them. */
   seededOn: DateStr;
 }
 
-const STORAGE_KEY = 'go-to-groove/v1';
+const STORAGE_KEY = isLive ? 'go-to-groove/live/v1' : 'go-to-groove/v1';
+/** How far around the person live listings are loaded. Filters narrow it further. */
+const LOAD_MILES = 50;
+const LOAD_DAYS = 90;
 
 function initialState(): State {
   const t = today();
@@ -47,6 +60,7 @@ function initialState(): State {
     myGenres: [],
     myTypes: [],
     filters: { days: [t, addDays(t, 1)], maxMiles: 10, categories: [], genres: [], venueTypes: [], times: [], query: '' },
+    location: null,
     plans: {},
     reminders: {},
     sharing: 'friends',
@@ -54,6 +68,7 @@ function initialState(): State {
     request: 'pending',
     organizerSignedUp: false,
     createdEvents: [],
+    createdVenues: [],
     sampleChanges: {},
     seededOn: t,
   };
@@ -66,8 +81,13 @@ function load(): State {
     if (!raw) return fresh;
     const saved = { ...fresh, ...(JSON.parse(raw) as Partial<State>) };
     if (saved.seededOn !== fresh.seededOn) {
-      // Sample dates moved: keep the person's own choices, drop what pointed at old sample dates.
-      return { ...saved, seededOn: fresh.seededOn, sampleChanges: {}, filters: { ...saved.filters, days: fresh.filters.days } };
+      // A new day: date filters start again from today. In demo mode the sample dates moved too.
+      return {
+        ...saved,
+        seededOn: fresh.seededOn,
+        sampleChanges: isLive ? saved.sampleChanges : {},
+        filters: { ...saved.filters, days: fresh.filters.days },
+      };
     }
     return saved;
   } catch {
@@ -75,22 +95,57 @@ function load(): State {
   }
 }
 
-interface Store {
+export interface Account {
+  id: string;
+  email: string;
+  profile: remote.Profile | null;
+}
+
+export interface Store {
+  mode: 'live' | 'demo';
   state: State;
   update: (fn: (s: State) => State) => void;
   reset: () => void;
+  /** Live mode: the signed-in person, if any. */
+  account: Account | null;
+  /** Live mode: true while listings near the person load. */
+  loading: boolean;
+  error: string | null;
+  clearError: () => void;
   events: EventSeries[];
-  /** Every date of every live listing between two days. */
+  venue: (id: string) => Venue | undefined;
+  /** Every date of every listing between two days. Live listings only, unless includeAll. */
   occurrencesBetween: (from: DateStr, to: DateStr, opts?: { includeAll?: boolean }) => Occurrence[];
   /** One date of a listing, from its key. */
   occurrence: (key: string) => Occurrence | undefined;
+  setLocation: (p: Place) => void;
+
+  friends: Friend[];
+  requests: FriendRequest[];
+  sentRequests: FriendRequest[];
+  answerRequest: (id: string, accept: boolean) => Promise<void>;
+  sendRequest: (handle: string) => Promise<string>;
+  removeFriend: (id: string) => Promise<void>;
+  blockPerson: (id: string) => Promise<void>;
+
+  organizer: Organizer | null;
+  myVenues: Venue[];
+  myEvents: EventSeries[];
+  becomeOrganizer: (o: { name: string; role: string; website?: string; verificationMethod: string; verificationNote?: string }) => Promise<void>;
+  addVenue: (v: { name: string; type: string; address: string; lat: number; lng: number }) => Promise<Venue>;
+  saveEvent: (s: EventSeries, isNew: boolean) => Promise<EventSeries>;
+  saveEvents: (list: EventSeries[]) => Promise<number>;
+
+  sendCode: (email: string) => Promise<void>;
+  verifyCode: (email: string, code: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
+  saveProfile: (p: Parameters<typeof remote.saveProfile>[1]) => Promise<void>;
+  reportEvent: (eventId: string, reason: string) => Promise<void>;
+  blockOrganizer: (organizerId: string) => Promise<void>;
 }
 
 const StoreContext = createContext<Store | null>(null);
-
-export function venueById(id: string) {
-  return VENUES.find((v) => v.id === id) ?? VENUES[0];
-}
 
 export const occurrenceKey = (seriesId: string, date: DateStr) => `${seriesId}@${date}`;
 
@@ -99,47 +154,480 @@ export function parseKey(key: string): { seriesId: string; date: DateStr } {
   return { seriesId: key.slice(0, at), date: key.slice(at + 1) };
 }
 
+const DEMO_ORGANIZER: Organizer = { id: SAMPLE_ORGANIZER.id, name: SAMPLE_ORGANIZER.name, role: SAMPLE_ORGANIZER.role, verified: true };
+
+function message(e: unknown): string {
+  const text = e instanceof Error ? e.message : '';
+  if (!text || /failed to fetch|network|load failed|fetch failed/i.test(text)) return "Can't reach Go to Groove right now. Check your connection and try again.";
+  return text;
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(load);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [remoteEvents, setRemoteEvents] = useState<Map<string, EventSeries>>(new Map());
+  const [remoteVenues, setRemoteVenues] = useState<Map<string, Venue>>(new Map());
+  const [social, setSocial] = useState<remote.FriendsData>({ friends: [], requests: [], sent: [] });
+  const [organizer, setOrganizer] = useState<Organizer | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
+  const stateRef = useRef(state);
   useEffect(() => {
+    stateRef.current = state;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
 
   const update = useCallback((fn: (s: State) => State) => setState(fn), []);
   const reset = useCallback(() => setState(initialState()), []);
+  const fail = useCallback((e: unknown) => setError(message(e)), []);
+
+  const merge = useCallback((l: remote.Listings) => {
+    setRemoteEvents((m) => {
+      const n = new Map(m);
+      for (const e of l.events) n.set(e.id, e);
+      return n;
+    });
+    setRemoteVenues((m) => {
+      const n = new Map(m);
+      for (const v of l.venues) n.set(v.id, v);
+      return n;
+    });
+  }, []);
+
+  // ---------------------------------------------------------------------------
+  // Live: account
+  // ---------------------------------------------------------------------------
+
+  /** The plans last written to (or read from) the database, so only changes are sent. */
+  const synced = useRef<{ plans: Record<string, Plan>; reminders: Record<string, Reminder>; hidden: string[] } | null>(null);
+  const userId = account?.id ?? null;
+
+  useEffect(() => {
+    if (!supabase) return;
+    const set = (u: { id: string; email?: string } | null | undefined) =>
+      setAccount((a) => (u ? (a?.id === u.id ? a : { id: u.id, email: u.email ?? '', profile: null }) : null));
+    supabase.auth.getSession().then(({ data }) => set(data.session?.user));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => set(session?.user));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const loadSocial = useCallback(async (id: string) => {
+    const s = await remote.friendsData(id);
+    setSocial(s);
+  }, []);
+
+  const loadOrganizer = useCallback(
+    async (id: string) => {
+      const o = await remote.myOrganizer(id);
+      setOrganizer(o);
+      if (o) merge(await remote.organizerListings(o.id));
+    },
+    [merge],
+  );
+
+  // On sign-in: read the profile and plans, and upload anything saved on this device while signed out.
+  useEffect(() => {
+    if (!userId) {
+      synced.current = null;
+      setSocial({ friends: [], requests: [], sent: [] });
+      setOrganizer(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const [profile, server] = await Promise.all([remote.myProfile(userId), remote.myPlans(userId)]);
+        if (cancelled) return;
+        setAccount((a) => (a && a.id === userId ? { ...a, profile } : a));
+        const local = stateRef.current;
+        const localOnly = Object.keys(local.plans).filter((k) => !(k in server.plans));
+        if (localOnly.length) {
+          await remote.upsertPlans(
+            userId,
+            localOnly.map((key) => ({ key, plan: local.plans[key], reminder: local.reminders[key] ?? '3h', hidden: local.hiddenFromFriends.includes(key) })),
+          );
+        }
+        const plans = { ...server.plans, ...Object.fromEntries(localOnly.map((k) => [k, local.plans[k]])) };
+        const reminders = { ...server.reminders, ...Object.fromEntries(localOnly.map((k) => [k, local.reminders[k] ?? '3h'])) };
+        const hidden = [...new Set([...server.hidden, ...localOnly.filter((k) => local.hiddenFromFriends.includes(k))])];
+        synced.current = { plans, reminders, hidden };
+        // Genres chosen before signing in are kept if the account has none yet.
+        const useLocalTaste = profile.genres.length === 0 && local.myGenres.length > 0;
+        if (useLocalTaste) await remote.saveProfile(userId, { genres: local.myGenres, types: local.myTypes });
+        setState((s) => ({
+          ...s,
+          plans,
+          reminders,
+          hiddenFromFriends: hidden,
+          sharing: profile.sharing,
+          myGenres: useLocalTaste ? s.myGenres : profile.genres,
+          myTypes: useLocalTaste ? s.myTypes : profile.types,
+          onboarded: s.onboarded || profile.genres.length > 0,
+        }));
+        await Promise.all([loadSocial(userId), loadOrganizer(userId)]);
+      } catch (e) {
+        if (!cancelled) fail(e);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, loadSocial, loadOrganizer, fail]);
+
+  // Send plan changes to the database.
+  useEffect(() => {
+    const prev = synced.current;
+    if (!userId || !prev) return;
+    const hidden = new Set(state.hiddenFromFriends);
+    const prevHidden = new Set(prev.hidden);
+    const changed = Object.keys(state.plans).filter(
+      (k) =>
+        prev.plans[k] !== state.plans[k] ||
+        (prev.reminders[k] ?? '3h') !== (state.reminders[k] ?? '3h') ||
+        prevHidden.has(k) !== hidden.has(k),
+    );
+    const removed = Object.keys(prev.plans).filter((k) => !(k in state.plans));
+    if (!changed.length && !removed.length) return;
+    synced.current = { plans: state.plans, reminders: state.reminders, hidden: state.hiddenFromFriends };
+    Promise.all([
+      remote.upsertPlans(userId, changed.map((key) => ({ key, plan: state.plans[key], reminder: state.reminders[key] ?? '3h', hidden: hidden.has(key) }))),
+      remote.deletePlans(userId, removed),
+    ]).catch(fail);
+  }, [userId, state.plans, state.reminders, state.hiddenFromFriends, fail]);
+
+  // Send sharing and taste changes to the profile.
+  const profile = account?.profile;
+  useEffect(() => {
+    if (!userId || !profile) return;
+    const patch: Parameters<typeof remote.saveProfile>[1] = {};
+    if (state.sharing !== profile.sharing) patch.sharing = state.sharing;
+    if (state.myGenres.join('|') !== profile.genres.join('|')) patch.genres = state.myGenres;
+    if (state.myTypes.join('|') !== profile.types.join('|')) patch.types = state.myTypes;
+    if (!Object.keys(patch).length) return;
+    setAccount((a) => (a?.profile ? { ...a, profile: { ...a.profile, ...patch } as remote.Profile } : a));
+    remote.saveProfile(userId, patch).catch(fail);
+  }, [userId, profile, state.sharing, state.myGenres, state.myTypes, fail]);
+
+  // ---------------------------------------------------------------------------
+  // Live: listings
+  // ---------------------------------------------------------------------------
+
+  const loc = state.location;
+  useEffect(() => {
+    if (!isLive || !loc) return;
+    let cancelled = false;
+    const t = today();
+    setLoading(true);
+    (async () => {
+      try {
+        merge(await remote.eventsNear(loc.lat, loc.lng, LOAD_MILES, t, addDays(t, LOAD_DAYS)));
+        if (cancelled) return;
+        setLoading(false);
+        // Imported listings for this area may be stale or missing: refresh them, then load again if anything came in.
+        const imported = await remote.refreshImports(loc.lat, loc.lng).catch(() => 0);
+        if (imported > 0 && !cancelled) merge(await remote.eventsNear(loc.lat, loc.lng, LOAD_MILES, t, addDays(t, LOAD_DAYS)));
+      } catch (e) {
+        if (!cancelled) fail(e);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loc, merge, fail]);
+
+  // Saved events and friends' plans can be outside the area loaded above: fetch those listings by id.
+  const requested = useRef(new Set<string>());
+  useEffect(() => {
+    if (!isLive) return;
+    const keys = [...Object.keys(state.plans), ...social.friends.flatMap((f) => Object.keys(f.plans))];
+    const missing = [...new Set(keys.map((k) => parseKey(k).seriesId))].filter((id) => !remoteEvents.has(id) && !requested.current.has(id));
+    if (!missing.length) return;
+    missing.forEach((id) => requested.current.add(id));
+    remote.eventsById(missing).then(merge).catch(fail);
+  }, [state.plans, social.friends, remoteEvents, merge, fail]);
+
+  // ---------------------------------------------------------------------------
+  // Listings, either mode
+  // ---------------------------------------------------------------------------
 
   const events = useMemo(() => {
+    if (isLive) return [...remoteEvents.values()];
     const samples = sampleEvents().map((e) => ({ ...e, ...(state.sampleChanges[e.id] ?? {}) }));
-    return [...samples, ...state.createdEvents];
-  }, [state.sampleChanges, state.createdEvents]);
+    return [...samples, ...state.createdEvents.map((e) => ({ ...e, ...(state.sampleChanges[e.id] ?? {}) }))];
+  }, [remoteEvents, state.sampleChanges, state.createdEvents]);
 
-  const build = useCallback((series: EventSeries, date: DateStr): Occurrence => {
-    const venue = venueById(series.venueId);
-    return { key: occurrenceKey(series.id, date), series, venue, date, miles: Math.hypot(venue.dx, venue.dy) };
-  }, []);
+  const eventIndex = useMemo(() => new Map(events.map((e) => [e.id, e])), [events]);
+
+  const venues = useMemo(() => {
+    if (!isLive) return new Map([...VENUES, ...state.createdVenues].map((v) => [v.id, v]));
+    const out = new Map<string, Venue>();
+    for (const v of remoteVenues.values()) {
+      const rel = loc && v.lat !== undefined && v.lng !== undefined ? relativeMiles(loc, { lat: v.lat, lng: v.lng }) : { dx: 0, dy: 0 };
+      out.set(v.id, { ...v, ...rel });
+    }
+    return out;
+  }, [remoteVenues, state.createdVenues, loc]);
+
+  const venue = useCallback((id: string) => venues.get(id), [venues]);
+
+  const build = useCallback(
+    (series: EventSeries, date: DateStr): Occurrence | undefined => {
+      const v = venues.get(series.venueId);
+      if (!v) return undefined;
+      return { key: occurrenceKey(series.id, date), series, venue: v, date, miles: Math.hypot(v.dx, v.dy) };
+    },
+    [venues],
+  );
 
   const occurrencesBetween = useCallback(
     (from: DateStr, to: DateStr, opts?: { includeAll?: boolean }) =>
       events
         .filter((e) => opts?.includeAll || e.status === 'live')
-        .flatMap((e) => datesBetween(e, from, to).map((d) => build(e, d))),
+        .flatMap((e) => datesBetween(e, from, to).map((d) => build(e, d)))
+        .filter((o): o is Occurrence => Boolean(o)),
     [events, build],
   );
 
   const occurrence = useCallback(
     (key: string) => {
       const { seriesId, date } = parseKey(key);
-      const series = events.find((e) => e.id === seriesId);
+      const series = eventIndex.get(seriesId);
       return series ? build(series, date) : undefined;
     },
-    [events, build],
+    [eventIndex, build],
   );
 
-  const value = useMemo(
-    () => ({ state, update, reset, events, occurrencesBetween, occurrence }),
-    [state, update, reset, events, occurrencesBetween, occurrence],
+  const setLocation = useCallback((p: Place) => setState((s) => ({ ...s, location: p })), []);
+
+  // ---------------------------------------------------------------------------
+  // Friends
+  // ---------------------------------------------------------------------------
+
+  const friends = useMemo(() => {
+    if (isLive) return social.friends;
+    const list = sampleFriends();
+    if (state.request === 'accepted') {
+      const { id, name, initials, color } = SAMPLE_REQUEST;
+      list.unshift({ id, name, initials, color, likes: [], plans: {} });
+    }
+    return list;
+  }, [social.friends, state.request]);
+
+  const requests = useMemo<FriendRequest[]>(() => {
+    if (isLive) return social.requests;
+    return state.request === 'pending' ? [{ ...SAMPLE_REQUEST, handle: 'danik' }] : [];
+  }, [social.requests, state.request]);
+
+  const answerRequest = useCallback(
+    async (id: string, accept: boolean) => {
+      if (!isLive) return setState((s) => ({ ...s, request: accept ? 'accepted' : 'declined' }));
+      if (!userId) return;
+      await remote.answerFriendRequest(userId, id, accept);
+      await loadSocial(userId);
+    },
+    [userId, loadSocial],
   );
+
+  const sendRequest = useCallback(
+    async (handle: string) => {
+      if (!isLive) return 'Friend requests work once the app is connected to its database.';
+      if (!userId) return 'Sign in to add friends.';
+      const msg = await remote.sendFriendRequest(userId, handle);
+      await loadSocial(userId);
+      return msg;
+    },
+    [userId, loadSocial],
+  );
+
+  const removeFriend = useCallback(
+    async (id: string) => {
+      if (!isLive || !userId) return;
+      await remote.removeFriend(userId, id);
+      await loadSocial(userId);
+    },
+    [userId, loadSocial],
+  );
+
+  const blockPerson = useCallback(
+    async (id: string) => {
+      if (!isLive || !userId) return;
+      await remote.blockPerson(userId, id);
+      await loadSocial(userId);
+    },
+    [userId, loadSocial],
+  );
+
+  // ---------------------------------------------------------------------------
+  // Organizers
+  // ---------------------------------------------------------------------------
+
+  const theOrganizer = isLive ? organizer : state.organizerSignedUp ? DEMO_ORGANIZER : null;
+  const myEvents = useMemo(() => (theOrganizer ? events.filter((e) => e.organizerId === theOrganizer.id) : []), [events, theOrganizer]);
+  const myVenues = useMemo(() => {
+    if (!isLive) return [...venues.values()];
+    return theOrganizer ? [...venues.values()].filter((v) => v.organizerId === theOrganizer.id) : [];
+  }, [venues, theOrganizer]);
+
+  const becomeOrganizer = useCallback<Store['becomeOrganizer']>(
+    async (o) => {
+      if (!isLive) return setState((s) => ({ ...s, organizerSignedUp: true }));
+      if (!userId) throw new Error('Sign in first.');
+      const created = await remote.createOrganizer(userId, o);
+      setOrganizer(created);
+    },
+    [userId],
+  );
+
+  const addVenue = useCallback<Store['addVenue']>(
+    async (v) => {
+      if (!isLive) {
+        const made: Venue = { id: `venue-${Date.now().toString(36)}`, name: v.name, type: v.type, address: v.address, dx: 0.3, dy: 0.3, organizerId: SAMPLE_ORGANIZER.id };
+        setState((s) => ({ ...s, createdVenues: [...s.createdVenues, made] }));
+        return made;
+      }
+      if (!organizer) throw new Error('Set up your organizer profile first.');
+      const made = await remote.addVenue(organizer.id, v);
+      merge({ events: [], venues: [made] });
+      return made;
+    },
+    [organizer, merge],
+  );
+
+  const saveEvent = useCallback<Store['saveEvent']>(
+    async (s, isNew) => {
+      if (!isLive) {
+        if (isNew) {
+          const made = { ...s, id: `my-${Date.now().toString(36)}`, organizerId: SAMPLE_ORGANIZER.id };
+          setState((st) => ({ ...st, createdEvents: [...st.createdEvents, made] }));
+          return made;
+        }
+        setState((st) =>
+          st.createdEvents.some((e) => e.id === s.id)
+            ? { ...st, createdEvents: st.createdEvents.map((e) => (e.id === s.id ? s : e)) }
+            : { ...st, sampleChanges: { ...st.sampleChanges, [s.id]: s } },
+        );
+        return s;
+      }
+      if (!organizer) throw new Error('Set up your organizer profile first.');
+      const saved = await remote.saveEvent(organizer.id, s, isNew);
+      merge({ events: [saved], venues: [] });
+      return saved;
+    },
+    [organizer, merge],
+  );
+
+  const saveEvents = useCallback<Store['saveEvents']>(
+    async (list) => {
+      if (!isLive) {
+        const stamp = Date.now().toString(36);
+        setState((st) => ({ ...st, createdEvents: [...st.createdEvents, ...list.map((e, i) => ({ ...e, id: `my-${stamp}-${i}`, organizerId: SAMPLE_ORGANIZER.id }))] }));
+        return list.length;
+      }
+      if (!organizer) throw new Error('Set up your organizer profile first.');
+      const n = await remote.saveEvents(organizer.id, list);
+      merge(await remote.organizerListings(organizer.id));
+      return n;
+    },
+    [organizer, merge],
+  );
+
+  // ---------------------------------------------------------------------------
+  // Account
+  // ---------------------------------------------------------------------------
+
+  const sendCode = useCallback(async (email: string) => {
+    if (!supabase) throw new Error('Sign-in needs the database to be connected.');
+    const { error: e } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+    if (e) throw new Error(e.message);
+  }, []);
+
+  const verifyCode = useCallback(async (email: string, code: string) => {
+    if (!supabase) throw new Error('Sign-in needs the database to be connected.');
+    const { error: e } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    if (e) throw new Error(e.message.includes('expired') || e.message.includes('invalid') ? 'That code is wrong or has expired.' : e.message);
+  }, []);
+
+  const clearPersonal = useCallback(() => {
+    setState((s) => ({ ...initialState(), location: s.location, onboarded: s.onboarded }));
+    setRemoteEvents(new Map());
+    setRemoteVenues(new Map());
+    requested.current.clear();
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await supabase?.auth.signOut();
+    clearPersonal();
+  }, [clearPersonal]);
+
+  const deleteAccount = useCallback(async () => {
+    if (!supabase) return reset();
+    await remote.deleteMyAccount();
+    await supabase.auth.signOut();
+    clearPersonal();
+  }, [clearPersonal, reset]);
+
+  const saveProfile = useCallback<Store['saveProfile']>(
+    async (p) => {
+      if (!userId) return;
+      await remote.saveProfile(userId, p);
+      const fresh = await remote.myProfile(userId);
+      setAccount((a) => (a ? { ...a, profile: fresh } : a));
+    },
+    [userId],
+  );
+
+  const reportEvent = useCallback(async (eventId: string, reason: string) => {
+    if (isLive) await remote.reportEvent(eventId, reason);
+  }, []);
+
+  const blockOrganizer = useCallback(
+    async (organizerId: string) => {
+      if (!isLive) return;
+      await remote.blockOrganizer(organizerId);
+      setRemoteEvents((m) => new Map([...m].filter(([, e]) => e.organizerId !== organizerId)));
+    },
+    [],
+  );
+
+  const value: Store = {
+    mode: isLive ? 'live' : 'demo',
+    state,
+    update,
+    reset,
+    account,
+    loading,
+    error,
+    clearError: () => setError(null),
+    events,
+    venue,
+    occurrencesBetween,
+    occurrence,
+    setLocation,
+    friends,
+    requests,
+    sentRequests: social.sent,
+    answerRequest,
+    sendRequest,
+    removeFriend,
+    blockPerson,
+    organizer: theOrganizer,
+    myVenues,
+    myEvents,
+    becomeOrganizer,
+    addVenue,
+    saveEvent,
+    saveEvents,
+    sendCode,
+    verifyCode,
+    signOut,
+    deleteAccount,
+    saveProfile,
+    reportEvent,
+    blockOrganizer,
+  };
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 
@@ -170,13 +658,4 @@ export function search(store: Store): Occurrence[] {
         [o.series.title, o.venue.name, o.venue.type, ...o.series.genres].some((s) => s.toLowerCase().includes(q)),
     )
     .sort((a, b) => a.miles - b.miles || a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime));
-}
-
-export function friendsList(state: State): Friend[] {
-  const friends = sampleFriends();
-  if (state.request === 'accepted') {
-    const { id, name, initials, color } = SAMPLE_REQUEST;
-    friends.unshift({ id, name, initials, color, likes: [], plans: {} });
-  }
-  return friends;
 }

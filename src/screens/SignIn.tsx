@@ -1,0 +1,81 @@
+import { useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useStore } from '../state/store';
+import { Back } from '../components/Icons';
+
+/** Sign in or sign up with an email code. No passwords to remember or leak. */
+export default function SignIn() {
+  const store = useStore();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const next = params.get('next')?.startsWith('/') ? params.get('next')! : '/';
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  if (store.mode === 'demo') return <Navigate to="/account" replace />;
+  if (store.account) return <Navigate to={next} replace />;
+
+  const run = async (e: FormEvent, fn: () => Promise<void>) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await fn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That didn't work. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="screen">
+      <main className="scroll" style={{ gap: 20 }}>
+        <button type="button" className="icon-btn" aria-label="Back" style={{ marginLeft: -10 }} onClick={() => navigate(-1)}>
+          <Back />
+        </button>
+        <div className="stack" style={{ gap: 6 }}>
+          <h1>{sent ? 'Check your email' : 'Sign in'}</h1>
+          <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>
+            {sent ? `We sent a 6-digit code to ${email}. It works for 1 hour.` : "New here? This creates your account. We'll email you a code; there's no password."}
+          </p>
+        </div>
+        {!sent ? (
+          <form className="stack" onSubmit={(e) => run(e, async () => { await store.sendCode(email); setSent(true); })}>
+            <label className="lbl">
+              Email
+              <input className="field" type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <button type="submit" className="btn primary big" disabled={busy || !email.includes('@')}>{busy ? 'Sending…' : 'Email me a code'}</button>
+          </form>
+        ) : (
+          <form className="stack" onSubmit={(e) => run(e, async () => { await store.verifyCode(email, code); navigate(next, { replace: true }); })}>
+            <label className="lbl">
+              Code
+              <input
+                className="field"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]*"
+                maxLength={8}
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                style={{ fontSize: 22, letterSpacing: '0.3em' }}
+              />
+            </label>
+            <button type="submit" className="btn primary big" disabled={busy || code.length < 6}>{busy ? 'Checking…' : 'Sign in'}</button>
+            <button type="button" className="link-btn" onClick={() => { setSent(false); setCode(''); }}>Use a different email</button>
+          </form>
+        )}
+        {error && <div role="alert" className="info" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
+        <p className="small" style={{ lineHeight: 1.5 }}>
+          By continuing you agree to the <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.
+        </p>
+      </main>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { friendsList, useStore } from '../state/store';
+import { useStore } from '../state/store';
 import { today } from '../lib/dates';
 import { Avatar, Empty, EventCard, Screen, Segmented } from '../components/ui';
 import { Bell, Bookmark, Chevron, Eye, EyeOff } from '../components/Icons';
@@ -11,7 +11,7 @@ type Tab = 'going' | 'interested' | 'past';
 const REMINDER_TEXT = { '1d': '1 day before', '3h': '3 hours before', '1h': '1 hour before' } as const;
 
 export default function Saved() {
-  const { state, update, occurrence } = useStore();
+  const { state, update, occurrence, friends } = useStore();
   const [tab, setTab] = useState<Tab>('going');
   const t = today();
   const saved = Object.entries(state.plans)
@@ -21,7 +21,6 @@ export default function Saved() {
   const upcoming = saved.filter((x) => x.o.date >= t);
   const inTab = (tb: Tab) => (tb === 'past' ? saved.filter((x) => x.o.date < t).reverse() : upcoming.filter((x) => x.plan === tb));
   const shown = upcoming.filter((x) => !state.hiddenFromFriends.includes(x.o.key)).length;
-  const friends = friendsList(state);
   const shared = state.sharing === 'friends';
 
   const setPlan = (key: string, p: Plan | null) =>

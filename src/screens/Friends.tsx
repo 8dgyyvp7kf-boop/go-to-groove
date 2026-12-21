@@ -1,15 +1,56 @@
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { friendsList, parseKey, useStore } from '../state/store';
-import { SAMPLE_REQUEST } from '../data/sample';
+import { parseKey, useStore } from '../state/store';
+import { config } from '../lib/config';
 import { formatShort, formatTime, today } from '../lib/dates';
 import { Avatar, Screen } from '../components/ui';
 import { Chevron, Search } from '../components/Icons';
 import type { Friend, Occurrence } from '../types';
 
 export default function Friends() {
-  const { state, update, occurrence } = useStore();
-  const friends = friendsList(state);
+  const store = useStore();
+  const { occurrence, friends, requests, sentRequests, mode, account } = store;
   const t = today();
+  const [handle, setHandle] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const add = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      setNote(await store.sendRequest(handle));
+      setHandle('');
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : 'That didn\'t work. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const answer = (id: string, accept: boolean) => store.answerRequest(id, accept).catch((err) => setNote(err instanceof Error ? err.message : String(err)));
+  const myHandle = account?.profile?.handle;
+  const invite = async () => {
+    const url = myHandle ? `${config.siteUrl}/add/${myHandle}` : config.siteUrl;
+    const text = 'Find events near you with me on Go to Groove';
+    if (navigator.share) await navigator.share({ title: 'Go to Groove', text, url }).catch(() => {});
+    else {
+      await navigator.clipboard?.writeText(url);
+      setNote('Invite link copied.');
+    }
+  };
+
+  if (mode === 'live' && !account) {
+    return (
+      <Screen>
+        <h1>Friends</h1>
+        <div className="card stack" style={{ gap: 12 }}>
+          <span style={{ fontSize: 16, fontWeight: 600 }}>See what your friends are going to</span>
+          <span className="muted" style={{ lineHeight: 1.5 }}>Sign in to add friends and share your saved events with them. Only friends you accept can see your list.</span>
+          <Link to="/signin?next=/friends" className="btn primary" style={{ textDecoration: 'none' }}>Sign in</Link>
+        </div>
+      </Screen>
+    );
+  }
 
   // What friends are saving: one card per event date, soonest first.
   const byKey = new Map<string, Friend[]>();
@@ -38,42 +79,48 @@ export default function Friends() {
     <Screen>
       <h1>Friends</h1>
       <section className="stack">
-        <label className="search">
-          <Search size={18} />
-          <span className="sr">Find friends by name or username</span>
-          <input type="search" placeholder="Find friends by name or username" />
-        </label>
-        <div className="grid2">
-          <button type="button" className="btn" style={{ minHeight: 44, fontSize: 14 }} onClick={() => navigator.clipboard?.writeText(location.origin)}>
-            Invite with a link
-          </button>
-          <button type="button" className="btn" style={{ minHeight: 44, fontSize: 14 }} disabled title="Arrives with accounts in phase 3">
-            Find from contacts
-          </button>
-        </div>
+        <form className="row" onSubmit={add} style={{ gap: 8 }}>
+          <label className="search" style={{ flex: 1 }}>
+            <Search size={18} />
+            <span className="sr">Add a friend by username</span>
+            <input type="text" autoCapitalize="none" autoCorrect="off" placeholder="Add by username" value={handle} onChange={(e) => setHandle(e.target.value)} />
+          </label>
+          <button type="submit" className="btn primary" style={{ minHeight: 48 }} disabled={busy || !handle.trim()}>Add</button>
+        </form>
+        {note && <span className="small" role="status">{note}</span>}
+        <button type="button" className="btn" style={{ minHeight: 44, fontSize: 14 }} onClick={invite}>
+          Invite friends with a link
+        </button>
+        {myHandle && <span className="small">Your username is @{myHandle}. Change it in <Link to="/account">Account</Link>.</span>}
       </section>
 
-      {state.request === 'pending' && (
+      {requests.length > 0 && (
         <section className="stack">
           <h2 className="overline">Friend requests</h2>
-          <div className="card row" style={{ padding: '12px 14px', gap: 12 }}>
-            <Avatar f={SAMPLE_REQUEST} size={44} />
-            <span className="stack" style={{ flex: 1, gap: 2 }}>
-              <span style={{ fontSize: 15, fontWeight: 600 }}>{SAMPLE_REQUEST.name}</span>
-              <span className="small">{SAMPLE_REQUEST.mutual} friends in common</span>
-            </span>
-            <button type="button" className="btn quiet" style={{ minHeight: 44, fontSize: 13, padding: '0 12px' }} onClick={() => update((s) => ({ ...s, request: 'declined' }))}>
-              Decline
-            </button>
-            <button type="button" className="btn primary" style={{ minHeight: 44, fontSize: 13, padding: '0 12px' }} onClick={() => update((s) => ({ ...s, request: 'accepted' }))}>
-              Accept
-            </button>
-          </div>
+          {requests.map((r) => (
+            <div key={r.id} className="card row" style={{ padding: '12px 14px', gap: 12 }}>
+              <Avatar f={r} size={44} />
+              <span className="stack" style={{ flex: 1, gap: 2, minWidth: 0 }}>
+                <span style={{ fontSize: 15, fontWeight: 600 }}>{r.name}</span>
+                <span className="small">@{r.handle}</span>
+              </span>
+              <button type="button" className="btn quiet" style={{ minHeight: 44, fontSize: 13, padding: '0 12px' }} onClick={() => answer(r.id, false)}>
+                Decline
+              </button>
+              <button type="button" className="btn primary" style={{ minHeight: 44, fontSize: 13, padding: '0 12px' }} onClick={() => answer(r.id, true)}>
+                Accept
+              </button>
+            </div>
+          ))}
         </section>
+      )}
+      {sentRequests.length > 0 && (
+        <p className="small">Waiting for {sentRequests.map((r) => r.name).join(', ')} to accept.</p>
       )}
 
       <section className="stack">
         <h2 className="overline">Friends are saving</h2>
+        {feed.length === 0 && <p className="small">When friends save events, they show up here.</p>}
         {feed.map(({ o, fs, key }) => (
           <Link key={key} to={`/event/${encodeURIComponent(key)}`} className="card stack" style={{ textDecoration: 'none', gap: 8 }}>
             <span className="row" style={{ gap: 8 }}>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#16161a"/>
+  <!-- A map pin whose head is a record: finding the groove near you -->
+  <path d="M512 196c-140 0-246 104-246 240 0 176 246 392 246 392s246-216 246-392c0-136-106-240-246-240z" fill="#f6f5f1"/>
+  <circle cx="512" cy="436" r="150" fill="#16161a"/>
+  <circle cx="512" cy="436" r="118" fill="none" stroke="#3a3a42" stroke-width="10"/>
+  <circle cx="512" cy="436" r="88" fill="none" stroke="#3a3a42" stroke-width="10"/>
+  <circle cx="512" cy="436" r="52" fill="#E8590C"/>
+  <circle cx="512" cy="436" r="12" fill="#16161a"/>
+</svg>

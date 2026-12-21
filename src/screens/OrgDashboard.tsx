@@ -1,54 +1,67 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { useStore, type State } from '../state/store';
-import { SAMPLE_ORGANIZER } from '../data/sample';
+import { useStore } from '../state/store';
 import { categoryInfo } from '../data/catalog';
 import { addDays, formatShort, formatTime, today } from '../lib/dates';
 import { datesBetween, describeRecurrence } from '../lib/recurrence';
+import { CSV_TEMPLATE, parseCsv, rowsToEvents } from '../lib/csv';
 import { Segmented } from '../components/ui';
-import { Chevron, Plus, Repeat } from '../components/Icons';
+import { Chevron, Plus, Repeat, Verified } from '../components/Icons';
 import type { DateStr, EventSeries } from '../types';
 
 type Tab = 'upcoming' | 'review' | 'drafts' | 'past';
 const HORIZON = 120;
 
-/** Apply a change to one listing, whether it is sample data or one the organizer created. */
-function changeSeries(s: State, series: EventSeries, patch: Partial<EventSeries>): State {
-  if (s.createdEvents.some((e) => e.id === series.id)) {
-    return { ...s, createdEvents: s.createdEvents.map((e) => (e.id === series.id ? { ...e, ...patch } : e)) };
-  }
-  return { ...s, sampleChanges: { ...s.sampleChanges, [series.id]: { ...(s.sampleChanges[series.id] ?? {}), ...patch } } };
-}
-
 export default function OrgDashboard() {
-  const { state, update, events } = useStore();
+  const store = useStore();
+  const { organizer, myEvents } = store;
   const [tab, setTab] = useState<Tab>('upcoming');
   const [open, setOpen] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; problems?: string[] } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const t = today();
 
-  if (!state.organizerSignedUp) return <Navigate to="/org/signup" replace />;
+  if (store.mode === 'live' && !store.account) return <Navigate to="/signin?next=/org" replace />;
+  if (!organizer) return <Navigate to="/org/signup" replace />;
 
-  const mine = events.filter((e) => e.organizerId === SAMPLE_ORGANIZER.id);
   const upcomingDates = (e: EventSeries) => datesBetween(e, t, addDays(t, HORIZON));
   const lists: Record<Tab, EventSeries[]> = {
-    upcoming: mine.filter((e) => e.status === 'live' && upcomingDates(e).length > 0),
-    review: mine.filter((e) => e.status === 'imported'),
-    drafts: mine.filter((e) => e.status === 'draft'),
-    past: mine.filter((e) => e.status === 'live' && upcomingDates(e).length === 0),
+    upcoming: myEvents.filter((e) => e.status === 'live' && upcomingDates(e).length > 0),
+    review: myEvents.filter((e) => e.status === 'imported'),
+    drafts: myEvents.filter((e) => e.status === 'draft'),
+    past: myEvents.filter((e) => e.status === 'live' && upcomingDates(e).length === 0),
   };
   const shown = lists[tab];
   const datesThisWeek = lists.upcoming.reduce((n, e) => n + datesBetween(e, t, addDays(t, 6)).length, 0);
-  const saves = Object.keys(state.plans).filter((k) => mine.some((e) => k.startsWith(`${e.id}@`))).length;
 
-  const cancelDate = (e: EventSeries, d: DateStr) =>
-    update((s) => changeSeries(s, e, { cancelledDates: [...(e.cancelledDates ?? []), d] }));
-  const restoreDates = (e: EventSeries) => update((s) => changeSeries(s, e, { cancelledDates: [] }));
-  const endSeries = (e: EventSeries) => {
-    if (!e.recurrence) return;
-    // Ending a series keeps past dates and stops new ones after yesterday.
-    update((s) => changeSeries(s, e, { recurrence: { ...e.recurrence!, ends: { kind: 'date', date: addDays(t, -1) } } }));
+  const change = (e: EventSeries, patch: Partial<EventSeries>) =>
+    store.saveEvent({ ...e, ...patch }, false).catch((err) => setNote({ text: err instanceof Error ? err.message : String(err) }));
+  const cancelDate = (e: EventSeries, d: DateStr) => change(e, { cancelledDates: [...(e.cancelledDates ?? []), d] });
+  const restoreDates = (e: EventSeries) => change(e, { cancelledDates: (e.cancelledDates ?? []).filter((d) => d < t) });
+  // Ending a series keeps past dates and stops new ones after yesterday.
+  const endSeries = (e: EventSeries) => e.recurrence && change(e, { recurrence: { ...e.recurrence, ends: { kind: 'date', date: addDays(t, -1) } } });
+
+  const upload = async (file: File) => {
+    setNote(null);
+    const { events, problems } = rowsToEvents(parseCsv(await file.text()), store.myVenues, organizer.id);
+    if (problems.length) {
+      setNote({ text: `Nothing was added. Fix ${problems.length === 1 ? 'this' : 'these'} and upload again:`, problems });
+      return;
+    }
+    try {
+      const n = await store.saveEvents(events);
+      setNote({ text: `Added ${n} event${n === 1 ? '' : 's'}.` });
+    } catch (err) {
+      setNote({ text: err instanceof Error ? err.message : String(err) });
+    }
   };
-  const setStatus = (e: EventSeries, status: EventSeries['status']) => update((s) => changeSeries(s, e, { status }));
+  const downloadTemplate = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([CSV_TEMPLATE], { type: 'text/csv' }));
+    a.download = 'go-to-groove-events.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 
   return (
     <div className="screen">
@@ -56,24 +69,52 @@ export default function OrgDashboard() {
         <div className="between" style={{ alignItems: 'center' }}>
           <div className="stack" style={{ gap: 2 }}>
             <span className="overline">Organizer</span>
-            <h1 style={{ fontSize: 26 }}>{SAMPLE_ORGANIZER.name}</h1>
+            <h1 style={{ fontSize: 26 }} className="row">
+              {organizer.name}
+              {organizer.verified && <span title="Verified" style={{ marginLeft: 6, display: 'inline-flex' }}><Verified /></span>}
+            </h1>
           </div>
           <Link to="/" className="link-btn">Back to app</Link>
         </div>
+        {!organizer.verified && (
+          <div className="info">Your listings are live. We're checking you run {organizer.name}; a Verified badge appears when we're done.</div>
+        )}
 
         <div className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', padding: 0 }}>
           <div className="stat"><b>{lists.upcoming.length}</b><span className="small">Live listings</span></div>
           <div className="stat"><b>{datesThisWeek}</b><span className="small">Dates this week</span></div>
-          <div className="stat"><b>{saves}</b><span className="small">Saves (you)</span></div>
+          <div className="stat"><b>{store.myVenues.length}</b><span className="small">Venues</span></div>
         </div>
 
         <Link to="/org/new" className="btn primary big" style={{ textDecoration: 'none' }}>
           <Plus size={18} /> New event
         </Link>
         <div className="grid2" style={{ gap: 10 }}>
-          <button type="button" className="btn" disabled title="Coming in phase 2">Upload a spreadsheet</button>
-          <button type="button" className="btn" disabled title="Coming in phase 2">Connect a calendar</button>
+          <button type="button" className="btn" onClick={() => fileInput.current?.click()}>Upload a spreadsheet</button>
+          <button type="button" className="btn quiet" onClick={downloadTemplate}>Get the template</button>
         </div>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".csv,text/csv"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) upload(f);
+            e.target.value = '';
+          }}
+        />
+        {note && (
+          <div className="info" role="status">
+            {note.text}
+            {note.problems && (
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                {note.problems.slice(0, 12).map((p) => <li key={p}>{p}</li>)}
+                {note.problems.length > 12 && <li>and {note.problems.length - 12} more</li>}
+              </ul>
+            )}
+          </div>
+        )}
 
         <Segmented<Tab>
           label="Listings"
@@ -99,7 +140,7 @@ export default function OrgDashboard() {
           return (
             <div key={e.id} className="card stack" style={{ gap: 10 }}>
               <div className="between" style={{ alignItems: 'flex-start', gap: 10 }}>
-                <div className="stack" style={{ gap: 4 }}>
+                <div className="stack" style={{ gap: 4, minWidth: 0 }}>
                   <span className="status" style={{ alignSelf: 'flex-start', color: cat.color, background: cat.bg }}>{cat.single}</span>
                   <span style={{ fontSize: 16, fontWeight: 600 }}>{e.title}</span>
                   <span className="muted" style={{ fontSize: 13 }}>
@@ -109,14 +150,15 @@ export default function OrgDashboard() {
                       `${formatShort(e.start)} · ${formatTime(e.startTime)}`
                     )}
                   </span>
+                  <span className="small">{store.venue(e.venueId)?.name}</span>
                 </div>
+                <Link to={`/org/event/${encodeURIComponent(e.id)}`} className="link-btn" style={{ flex: 'none' }}>Edit</Link>
               </div>
 
-              {tab === 'review' && (
-                <button type="button" className="btn primary" onClick={() => setStatus(e, 'live')}>Looks right, publish</button>
-              )}
-              {tab === 'drafts' && (
-                <button type="button" className="btn primary" onClick={() => setStatus(e, 'live')}>Publish</button>
+              {(tab === 'review' || tab === 'drafts') && (
+                <button type="button" className="btn primary" onClick={() => change(e, { status: 'live' })}>
+                  {tab === 'review' ? 'Looks right, publish' : 'Publish'}
+                </button>
               )}
 
               {tab === 'upcoming' && (dates.length > 1 || e.recurrence) && (

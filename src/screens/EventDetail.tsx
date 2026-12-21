@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { friendsList, useStore } from '../state/store';
+import { Capacitor } from '@capacitor/core';
+import { config } from '../lib/config';
+import { directionsUrl } from '../lib/location';
+import { useStore } from '../state/store';
 import { categoryInfo } from '../data/catalog';
 import { addDays, formatLong, formatShort, formatTime } from '../lib/dates';
 import { datesBetween, describeRecurrence } from '../lib/recurrence';
 import { walkingMinutes } from '../lib/geo';
 import { downloadIcs } from '../lib/ics';
 import { Avatar, Chip, Empty } from '../components/ui';
-import { Back, Bell, Calendar, Check, Chevron, Navigate, Pin, Repeat, Share, Star } from '../components/Icons';
+import { Back, Bell, Calendar, Check, Chevron, Flag, Navigate, Pin, Repeat, Share, Star } from '../components/Icons';
 import type { Plan, Reminder } from '../types';
 
 const REMINDERS: [Reminder, string][] = [
@@ -16,11 +20,16 @@ const REMINDERS: [Reminder, string][] = [
   ['1h', '1 hour before'],
 ];
 
+const REPORT_REASONS = ['Wrong date, time or place', "It's cancelled", 'Spam or a scam', 'Offensive or unsafe', 'Something else'];
+
 export default function EventDetail() {
   const { key = '' } = useParams();
-  const { state, update, occurrence } = useStore();
+  const store = useStore();
+  const { state, update, occurrence, friends: allFriends } = store;
   const navigate = useNavigate();
   const o = occurrence(decodeURIComponent(key));
+  const [reporting, setReporting] = useState(false);
+  const [reported, setReported] = useState('');
 
   if (!o) {
     return (
@@ -29,7 +38,7 @@ export default function EventDetail() {
           <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
             <Back />
           </button>
-          <Empty>This event isn't listed any more.</Empty>
+          <Empty>{store.loading ? 'Loading…' : "This event isn't listed any more."}</Empty>
         </main>
       </div>
     );
@@ -45,23 +54,41 @@ export default function EventDetail() {
       else plans[o.key] = p;
       return { ...s, plans };
     });
-  const friends = friendsList(state).filter((f) => f.plans[o.key]);
+  const friends = allFriends.filter((f) => f.plans[o.key]);
   const going = friends.filter((f) => f.plans[o.key] === 'going');
   const interested = friends.filter((f) => f.plans[o.key] === 'interested');
   const names = (fs: typeof friends) => fs.map((f) => f.name.split(' ')[0]).join(' and ');
   const upcoming = o.series.recurrence ? datesBetween(o.series, addDays(o.date, 1), addDays(o.date, 400)).slice(0, 3) : [];
 
+  const url = `${config.siteUrl}/event/${encodeURIComponent(o.key)}`;
   const share = async () => {
     const text = `${o.series.title}, ${formatShort(o.date)} at ${o.venue.name}`;
-    if (navigator.share) await navigator.share({ title: o.series.title, text, url: location.href }).catch(() => {});
-    else await navigator.clipboard?.writeText(`${text} ${location.href}`);
+    if (navigator.share) await navigator.share({ title: o.series.title, text, url }).catch(() => {});
+    else await navigator.clipboard?.writeText(`${text} ${url}`);
   };
+  const report = async (reason: string) => {
+    try {
+      await store.reportEvent(o.series.id, reason);
+      setReported('Thanks. Our team will look at this listing.');
+    } catch {
+      setReported("That didn't send. Try again.");
+    }
+    setReporting(false);
+  };
+  const fromOrganizer = !o.series.organizerId.startsWith('import:');
+  const native = Capacitor.isNativePlatform();
 
   return (
     <div className="screen">
       <main className="scroll" style={{ gap: 20 }}>
         <div className="hero">
-          <span style={{ border: '1px dashed #77746d', padding: '8px 12px', borderRadius: 8 }}>Event photo from the organizer</span>
+          {o.series.imageUrl ? (
+            <img src={o.series.imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            <span style={{ position: 'absolute', inset: 0, background: cat.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: cat.color, fontFamily: 'var(--display)', fontSize: 28, fontWeight: 700 }}>
+              {cat.single}
+            </span>
+          )}
           <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
             <Back size={20} />
           </button>
@@ -112,7 +139,9 @@ export default function EventDetail() {
               <span className="small">
                 {reminder === 'off'
                   ? 'No reminder for this event.'
-                  : "We'll send a notification with the time, place and directions, and tell you right away if the event changes or is cancelled."}
+                  : native
+                    ? "We'll send a notification on this phone before it starts."
+                    : 'Reminders arrive in the Go to Groove phone app. On the web, use Add to calendar for a reminder.'}
               </span>
             </div>
           )}
@@ -162,15 +191,17 @@ export default function EventDetail() {
           </div>
         </div>
 
-        <section className="stack" style={{ gap: 8 }}>
-          <h2>About</h2>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: 'var(--ink-2)' }}>{o.series.description}</p>
-        </section>
+        {o.series.description && (
+          <section className="stack" style={{ gap: 8 }}>
+            <h2>About</h2>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: 'var(--ink-2)', whiteSpace: 'pre-line' }}>{o.series.description}</p>
+          </section>
+        )}
 
         <div className="grid2">
           <div className="card stat">
             <span className="small">Price</span>
-            <span style={{ fontWeight: 600 }}>{o.series.free ? 'Free' : (o.series.price ?? '[PRICE]')}</span>
+            <span style={{ fontWeight: 600 }}>{o.series.free ? 'Free' : (o.series.price ?? 'See tickets')}</span>
           </div>
           <div className="card stat">
             <span className="small">Ages</span>
@@ -188,12 +219,50 @@ export default function EventDetail() {
             Share
           </button>
         </div>
+
+        {o.series.source === 'ticketmaster' && <span className="small">Listing from Ticketmaster. Tickets are sold on their site.</span>}
+        {store.mode === 'live' && (
+          <div className="stack" style={{ gap: 8 }}>
+            {!reporting && !reported && (
+              <button type="button" className="link-btn" style={{ alignSelf: 'flex-start', color: 'var(--muted)' }} onClick={() => setReporting(true)}>
+                <Flag size={14} /> Report this listing
+              </button>
+            )}
+            {reporting && (
+              <div className="card stack" style={{ gap: 8 }}>
+                <span style={{ fontWeight: 600 }}>What's wrong?</span>
+                {REPORT_REASONS.map((r) => (
+                  <button key={r} type="button" className="btn quiet" style={{ justifyContent: 'flex-start', fontSize: 14 }} onClick={() => report(r)}>{r}</button>
+                ))}
+                {fromOrganizer && (
+                  <button
+                    type="button"
+                    className="btn quiet"
+                    style={{ justifyContent: 'flex-start', fontSize: 14 }}
+                    onClick={() => store.blockOrganizer(o.series.organizerId).then(() => navigate('/'), () => setReported("That didn't work. Try again."))}
+                  >
+                    Hide all events from this organizer
+                  </button>
+                )}
+                <button type="button" className="link-btn" onClick={() => setReporting(false)}>Cancel</button>
+              </div>
+            )}
+            {reported && <span className="small" role="status">{reported}</span>}
+          </div>
+        )}
       </main>
       <div className="footer">
-        <button type="button" className="btn big" disabled title="Directions arrive with real venue addresses in phase 2">
-          <Navigate size={18} />
-          Directions
-        </button>
+        {o.venue.lat !== undefined && o.venue.lng !== undefined ? (
+          <a className="btn big" href={directionsUrl(o.venue.lat, o.venue.lng, o.venue.name)} target="_blank" rel="noreferrer">
+            <Navigate size={18} />
+            Directions
+          </a>
+        ) : (
+          <button type="button" className="btn big" disabled title="Sample venues have no address">
+            <Navigate size={18} />
+            Directions
+          </button>
+        )}
         {o.series.ticketUrl ? (
           <a className="btn primary big" style={{ flex: 1.4 }} href={o.series.ticketUrl} target="_blank" rel="noreferrer">
             Get tickets

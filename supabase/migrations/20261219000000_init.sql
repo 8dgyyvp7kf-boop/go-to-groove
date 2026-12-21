@@ -1,0 +1,333 @@
+-- Go to Groove: the first database schema.
+--
+-- People: profiles, friendships, plans (going / interested), blocks.
+-- Organizers: organizers, venues, events (one row per listing; repeating listings are expanded into dates by the app).
+-- Safety: reports, blocks.
+-- Every table has row level security. The app talks to the database with the public anon key, so these
+-- policies are what keep one person's data away from another.
+
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------------------
+-- People
+-- ---------------------------------------------------------------------------
+
+create table public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  handle text not null unique check (handle ~ '^[a-z0-9_.]{3,30}$'),
+  display_name text check (char_length(display_name) <= 60),
+  color text not null default '#3E5BA9' check (color ~ '^#[0-9A-Fa-f]{6}$'),
+  genres text[] not null default '{}',
+  types text[] not null default '{}',
+  -- Who can see this person's saved events: only them, or their friends. Never the public.
+  sharing text not null default 'friends' check (sharing in ('private', 'friends')),
+  created_at timestamptz not null default now()
+);
+
+create table public.friendships (
+  requester uuid not null references public.profiles (id) on delete cascade,
+  addressee uuid not null references public.profiles (id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted')),
+  created_at timestamptz not null default now(),
+  primary key (requester, addressee),
+  check (requester <> addressee)
+);
+create index friendships_addressee on public.friendships (addressee);
+
+-- ---------------------------------------------------------------------------
+-- Organizers, venues and events
+-- ---------------------------------------------------------------------------
+
+create table public.organizers (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references public.profiles (id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 100),
+  role text not null default 'venue',
+  website text,
+  -- How the organizer asked to be verified ('email', 'phone' or 'social'), and anything they told the team.
+  verification_method text check (verification_method in ('email', 'phone', 'social')),
+  verification_note text check (char_length(verification_note) <= 500),
+  -- Set by the Go to Groove team after checking the organizer is who they say. Members can't change it.
+  verified boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index organizers_owner on public.organizers (owner);
+
+create table public.venues (
+  id uuid primary key default gen_random_uuid(),
+  organizer_id uuid references public.organizers (id) on delete set null,
+  name text not null check (char_length(name) between 1 and 120),
+  type text not null,
+  address text not null default '',
+  lat double precision not null check (lat between -90 and 90),
+  lng double precision not null check (lng between -180 and 180),
+  -- Where the venue came from: 'organizer', or an import such as 'ticketmaster'.
+  source text not null default 'organizer',
+  external_id text,
+  created_at timestamptz not null default now(),
+  unique (source, external_id)
+);
+create index venues_lat_lng on public.venues (lat, lng);
+
+create table public.events (
+  id uuid primary key default gen_random_uuid(),
+  organizer_id uuid references public.organizers (id) on delete cascade,
+  venue_id uuid not null references public.venues (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 140),
+  category text not null check (category in ('concert', 'workout', 'art', 'community', 'comedy', 'theater', 'food', 'talk')),
+  -- Organizers pick up to 3 genres.
+  genres text[] not null default '{}' check (cardinality(genres) <= 3),
+  start_date date not null,
+  start_time text not null check (start_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  end_time text check (end_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  -- {freq: daily|weekly|yearly, interval, weekdays?, skipWeekends?, ends: {kind: never|date|count, ...}}
+  recurrence jsonb,
+  extra_dates date[] not null default '{}',
+  cancelled_dates date[] not null default '{}',
+  -- The last date the listing can happen, worked out by the app when it saves. Null means it never ends.
+  last_date date,
+  free boolean not null default false,
+  price text check (char_length(price) <= 60),
+  ages text not null default 'All ages',
+  ticket_url text check (ticket_url is null or ticket_url ~ '^https?://'),
+  image_url text check (image_url is null or image_url ~ '^https://'),
+  description text not null default '' check (char_length(description) <= 5000),
+  status text not null default 'live' check (status in ('live', 'draft', 'imported')),
+  source text not null default 'organizer',
+  external_id text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (source, external_id)
+);
+create index events_venue on public.events (venue_id);
+create index events_organizer on public.events (organizer_id);
+create index events_dates on public.events (status, start_date, last_date);
+
+create function public.touch_updated_at() returns trigger language plpgsql as $$
+begin
+  new.updated_at := now();
+  return new;
+end $$;
+create trigger events_touch before update on public.events for each row execute function public.touch_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- Plans: one row per person per event date
+-- ---------------------------------------------------------------------------
+
+create table public.plans (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  event_id uuid not null references public.events (id) on delete cascade,
+  date date not null,
+  plan text not null check (plan in ('going', 'interested')),
+  reminder text not null default '3h' check (reminder in ('off', '1d', '3h', '1h')),
+  -- Hidden from friends even when the person shares their list.
+  hidden boolean not null default false,
+  created_at timestamptz not null default now(),
+  primary key (user_id, event_id, date)
+);
+create index plans_event on public.plans (event_id, date);
+
+-- ---------------------------------------------------------------------------
+-- Safety
+-- ---------------------------------------------------------------------------
+
+create table public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  event_id uuid references public.events (id) on delete set null,
+  profile_id uuid references public.profiles (id) on delete set null,
+  reason text not null check (char_length(reason) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+-- A report stays on file after what it was about is deleted, so the event or profile may be null later.
+
+create table public.blocks (
+  blocker uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  blocked_profile uuid references public.profiles (id) on delete cascade,
+  blocked_organizer uuid references public.organizers (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  check ((blocked_profile is null) <> (blocked_organizer is null))
+);
+create unique index blocks_profile on public.blocks (blocker, blocked_profile) where blocked_profile is not null;
+create unique index blocks_organizer on public.blocks (blocker, blocked_organizer) where blocked_organizer is not null;
+
+-- Areas whose imported events were refreshed recently. Only the server reads and writes it.
+create table public.import_cells (
+  cell text primary key,
+  imported_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- Helpers (security definer so policies can look across tables without recursion)
+-- ---------------------------------------------------------------------------
+
+create function public.are_friends(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from friendships f
+    where f.status = 'accepted'
+      and ((f.requester = a and f.addressee = b) or (f.requester = b and f.addressee = a))
+  );
+$$;
+
+create function public.is_blocked(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from blocks k
+    where (k.blocker = a and k.blocked_profile = b) or (k.blocker = b and k.blocked_profile = a)
+  );
+$$;
+
+-- Friends, people with a request between them, and the person themself can see a profile.
+create function public.can_see_profile(target uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select target = auth.uid() or exists (
+    select 1 from friendships f
+    where (f.requester = auth.uid() and f.addressee = target) or (f.requester = target and f.addressee = auth.uid())
+  );
+$$;
+
+create function public.can_see_plans(owner uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select owner = auth.uid() or (
+    exists (select 1 from profiles p where p.id = owner and p.sharing = 'friends')
+    and public.are_friends(auth.uid(), owner)
+  );
+$$;
+
+create function public.owns_organizer(org uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from organizers o where o.id = org and o.owner = auth.uid());
+$$;
+
+-- A new sign-in gets a profile with a made-up handle the person can change.
+create function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into profiles (id, handle) values (new.id, 'groover_' || right(replace(new.id::text, '-', ''), 12));
+  return new;
+end $$;
+create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+
+-- ---------------------------------------------------------------------------
+-- Row level security
+-- ---------------------------------------------------------------------------
+
+alter table public.profiles enable row level security;
+alter table public.friendships enable row level security;
+alter table public.organizers enable row level security;
+alter table public.venues enable row level security;
+alter table public.events enable row level security;
+alter table public.plans enable row level security;
+alter table public.reports enable row level security;
+alter table public.blocks enable row level security;
+alter table public.import_cells enable row level security;
+
+create policy "see own, friends and requests" on public.profiles for select to authenticated using (public.can_see_profile(id));
+create policy "edit own profile" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+create policy "see own friendships" on public.friendships for select to authenticated
+  using (requester = auth.uid() or addressee = auth.uid());
+create policy "send requests" on public.friendships for insert to authenticated
+  with check (requester = auth.uid() and status = 'pending' and not public.is_blocked(requester, addressee));
+create policy "accept requests sent to me" on public.friendships for update to authenticated
+  using (addressee = auth.uid()) with check (addressee = auth.uid());
+-- Accepting changes the status only, never who the request is between.
+revoke update on public.friendships from anon, authenticated;
+grant update (status) on public.friendships to authenticated;
+create policy "remove either side" on public.friendships for delete to authenticated
+  using (requester = auth.uid() or addressee = auth.uid());
+
+create policy "organizers are public" on public.organizers for select using (true);
+create policy "create own organizer" on public.organizers for insert to authenticated with check (owner = auth.uid() and verified = false);
+create policy "edit own organizer" on public.organizers for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+create policy "delete own organizer" on public.organizers for delete to authenticated using (owner = auth.uid());
+-- Members may change these columns only; "verified" is for the Go to Groove team.
+revoke update on public.organizers from anon, authenticated;
+grant update (name, role, website, verification_method, verification_note) on public.organizers to authenticated;
+
+create policy "venues are public" on public.venues for select using (true);
+create policy "organizers add venues" on public.venues for insert to authenticated
+  with check (source = 'organizer' and external_id is null and public.owns_organizer(organizer_id));
+create policy "organizers edit their venues" on public.venues for update to authenticated
+  using (public.owns_organizer(organizer_id)) with check (public.owns_organizer(organizer_id) and source = 'organizer');
+
+create policy "live events are public, own events visible" on public.events for select
+  using (status = 'live' or public.owns_organizer(organizer_id));
+create policy "organizers add events" on public.events for insert to authenticated
+  with check (public.owns_organizer(organizer_id) and source = 'organizer' and external_id is null);
+create policy "organizers edit their events" on public.events for update to authenticated
+  using (public.owns_organizer(organizer_id)) with check (public.owns_organizer(organizer_id));
+create policy "organizers delete their events" on public.events for delete to authenticated
+  using (public.owns_organizer(organizer_id));
+
+create policy "see own plans and friends' shared plans" on public.plans for select to authenticated
+  using (user_id = auth.uid() or (not hidden and public.can_see_plans(user_id)));
+create policy "add own plans" on public.plans for insert to authenticated with check (user_id = auth.uid());
+create policy "edit own plans" on public.plans for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "remove own plans" on public.plans for delete to authenticated using (user_id = auth.uid());
+
+create policy "file reports" on public.reports for insert to authenticated with check (reporter = auth.uid());
+
+create policy "own blocks" on public.blocks for all to authenticated using (blocker = auth.uid()) with check (blocker = auth.uid());
+
+-- import_cells: no policies, so only the service role (the import function) can use it.
+
+-- ---------------------------------------------------------------------------
+-- Functions the app calls
+-- ---------------------------------------------------------------------------
+
+-- Live listings within `miles` of a point that can have a date between from_date and to_date, nearest first.
+-- The app expands repeating listings into dates and applies the finer filters.
+create function public.events_near(p_lat double precision, p_lng double precision, p_miles double precision, p_from date, p_to date)
+returns table (event jsonb, venue jsonb, miles double precision)
+language sql stable security invoker set search_path = public as $$
+  with box as (
+    select least(p_miles, 100) as r,
+           least(p_miles, 100) / 69.0 as dlat,
+           least(p_miles, 100) / (69.0 * greatest(cos(radians(p_lat)), 0.01)) as dlng
+  ), near as (
+    select v.*, 3958.8 * 2 * asin(sqrt(
+             power(sin(radians(v.lat - p_lat) / 2), 2)
+             + cos(radians(p_lat)) * cos(radians(v.lat)) * power(sin(radians(v.lng - p_lng) / 2), 2)
+           )) as dist
+    from venues v, box
+    where v.lat between p_lat - box.dlat and p_lat + box.dlat
+      and v.lng between p_lng - box.dlng and p_lng + box.dlng
+  )
+  select to_jsonb(e), to_jsonb(n) - 'dist', n.dist
+  from near n
+  join events e on e.venue_id = n.id
+  cross join box
+  where n.dist <= box.r
+    and e.status = 'live'
+    and e.start_date <= p_to
+    and (e.last_date is null or e.last_date >= p_from)
+    and not exists (select 1 from blocks k where k.blocker = auth.uid() and k.blocked_organizer = e.organizer_id)
+  order by n.dist, e.start_date
+  limit 3000;
+$$;
+
+-- Look up someone by their exact handle to send a friend request. Shows only what a request needs.
+create function public.find_profile(p_handle text)
+returns table (id uuid, handle text, display_name text, color text)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.handle, p.display_name, p.color from profiles p
+  where p.handle = lower(trim(p_handle)) and auth.uid() is not null and p.id <> auth.uid()
+    and not public.is_blocked(auth.uid(), p.id);
+$$;
+
+-- Deletes the signed-in person's account and everything that belongs to it. Required by the app stores.
+create function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in';
+  end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+revoke execute on function public.find_profile(text) from public, anon;
+grant execute on function public.find_profile(text) to authenticated;

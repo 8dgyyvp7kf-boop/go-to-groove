@@ -1,0 +1,398 @@
+// Everything the app asks of the database. Rows are turned into the app's own types here,
+// so screens never see database column names.
+import { db } from '../lib/supabase';
+import { lastDate } from '../lib/recurrence';
+import type { Category, DateStr, EventSeries, Friend, FriendRequest, Organizer, Plan, Recurrence, Reminder, Venue } from '../types';
+
+export interface VenueRow {
+  id: string;
+  organizer_id: string | null;
+  name: string;
+  type: string;
+  address: string;
+  lat: number;
+  lng: number;
+}
+
+export interface EventRow {
+  id: string;
+  organizer_id: string | null;
+  venue_id: string;
+  title: string;
+  category: Category;
+  genres: string[];
+  start_date: DateStr;
+  start_time: string;
+  end_time: string | null;
+  recurrence: Recurrence | null;
+  extra_dates: DateStr[];
+  cancelled_dates: DateStr[];
+  free: boolean;
+  price: string | null;
+  ages: string;
+  ticket_url: string | null;
+  image_url: string | null;
+  description: string;
+  status: EventSeries['status'];
+  source: string;
+}
+
+interface ProfileRow {
+  id: string;
+  handle: string;
+  display_name: string | null;
+  color: string;
+  genres: string[];
+  types: string[];
+  sharing: 'private' | 'friends';
+}
+
+interface PlanRow {
+  user_id: string;
+  event_id: string;
+  date: DateStr;
+  plan: Plan;
+  reminder: Reminder;
+  hidden: boolean;
+}
+
+export interface Profile {
+  id: string;
+  handle: string;
+  displayName: string;
+  color: string;
+  genres: string[];
+  types: Category[];
+  sharing: 'private' | 'friends';
+}
+
+/** A venue with its real position; dx/dy are filled in later from the person's location. */
+export function toVenue(r: VenueRow): Venue {
+  return { id: r.id, name: r.name, type: r.type, address: r.address, lat: r.lat, lng: r.lng, dx: 0, dy: 0, organizerId: r.organizer_id };
+}
+
+export function toSeries(r: EventRow): EventSeries {
+  return {
+    id: r.id,
+    title: r.title,
+    category: r.category,
+    genres: r.genres ?? [],
+    venueId: r.venue_id,
+    start: r.start_date,
+    startTime: r.start_time,
+    endTime: r.end_time ?? undefined,
+    recurrence: r.recurrence ?? undefined,
+    extraDates: r.extra_dates?.length ? r.extra_dates : undefined,
+    cancelledDates: r.cancelled_dates?.length ? r.cancelled_dates : undefined,
+    free: r.free,
+    price: r.price ?? undefined,
+    ages: r.ages,
+    ticketUrl: r.ticket_url ?? undefined,
+    imageUrl: r.image_url ?? undefined,
+    description: r.description,
+    organizerId: r.organizer_id ?? `import:${r.source}`,
+    status: r.status,
+    source: r.source,
+  };
+}
+
+/** The columns an organizer can write. */
+export function fromSeries(s: EventSeries, organizerId: string) {
+  return {
+    organizer_id: organizerId,
+    venue_id: s.venueId,
+    title: s.title,
+    category: s.category,
+    genres: s.genres.slice(0, 3),
+    start_date: s.start,
+    start_time: s.startTime,
+    end_time: s.endTime || null,
+    recurrence: s.recurrence ?? null,
+    extra_dates: s.extraDates ?? [],
+    cancelled_dates: s.cancelledDates ?? [],
+    last_date: lastDate(s),
+    free: s.free,
+    price: s.free ? null : s.price || null,
+    ages: s.ages,
+    ticket_url: s.ticketUrl || null,
+    image_url: s.imageUrl || null,
+    description: s.description,
+    status: s.status,
+  };
+}
+
+export function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts.at(-1)![0] : '')).toUpperCase();
+}
+
+function toProfile(r: ProfileRow): Profile {
+  return {
+    id: r.id,
+    handle: r.handle,
+    displayName: r.display_name || r.handle,
+    color: r.color,
+    genres: r.genres ?? [],
+    types: (r.types ?? []) as Category[],
+    sharing: r.sharing,
+  };
+}
+
+const planKey = (p: Pick<PlanRow, 'event_id' | 'date'>) => `${p.event_id}@${p.date}`;
+function splitKey(key: string) {
+  const at = key.lastIndexOf('@');
+  return { event_id: key.slice(0, at), date: key.slice(at + 1) };
+}
+
+function check<T>(res: { data: T; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data;
+}
+
+// ---------------------------------------------------------------------------
+// Events
+// ---------------------------------------------------------------------------
+
+export interface Listings {
+  events: EventSeries[];
+  venues: Venue[];
+}
+
+/** Live listings near a point that can happen between two dates. */
+export async function eventsNear(lat: number, lng: number, miles: number, from: DateStr, to: DateStr): Promise<Listings> {
+  const rows = check(
+    await db().rpc('events_near', { p_lat: lat, p_lng: lng, p_miles: miles, p_from: from, p_to: to }),
+  ) as { event: EventRow; venue: VenueRow }[];
+  const venues = new Map<string, Venue>();
+  for (const r of rows ?? []) venues.set(r.venue.id, toVenue(r.venue));
+  return { events: (rows ?? []).map((r) => toSeries(r.event)), venues: [...venues.values()] };
+}
+
+/** Particular listings, for saved events and friends' plans outside the search area. */
+export async function eventsById(ids: string[]): Promise<Listings> {
+  if (!ids.length) return { events: [], venues: [] };
+  const rows = check(await db().from('events').select('*, venue:venues(*)').in('id', ids)) as (EventRow & { venue: VenueRow })[];
+  return { events: rows.map(toSeries), venues: rows.map((r) => toVenue(r.venue)) };
+}
+
+/** Asks the server to refresh imported listings around a point. Failures are quiet: organizer listings still show. */
+export async function refreshImports(lat: number, lng: number): Promise<number> {
+  const res = await db().functions.invoke('import-area', { body: { lat, lng } });
+  return res.error ? 0 : ((res.data as { imported?: number })?.imported ?? 0);
+}
+
+// ---------------------------------------------------------------------------
+// The signed-in person
+// ---------------------------------------------------------------------------
+
+export async function myProfile(userId: string): Promise<Profile> {
+  return toProfile(check(await db().from('profiles').select('*').eq('id', userId).single()) as ProfileRow);
+}
+
+export async function saveProfile(userId: string, p: Partial<Pick<Profile, 'displayName' | 'handle' | 'genres' | 'types' | 'sharing' | 'color'>>) {
+  const row: Record<string, unknown> = {};
+  if (p.displayName !== undefined) row.display_name = p.displayName.trim() || null;
+  if (p.handle !== undefined) row.handle = p.handle.trim().toLowerCase();
+  if (p.genres !== undefined) row.genres = p.genres;
+  if (p.types !== undefined) row.types = p.types;
+  if (p.sharing !== undefined) row.sharing = p.sharing;
+  if (p.color !== undefined) row.color = p.color;
+  const res = await db().from('profiles').update(row).eq('id', userId);
+  if (res.error) {
+    if (res.error.code === '23505') throw new Error('That username is taken.');
+    if (res.error.code === '23514') throw new Error('Usernames are 3 to 30 lowercase letters, numbers, dots or underscores.');
+    throw new Error(res.error.message);
+  }
+}
+
+export interface MyPlans {
+  plans: Record<string, Plan>;
+  reminders: Record<string, Reminder>;
+  hidden: string[];
+}
+
+export async function myPlans(userId: string): Promise<MyPlans> {
+  const rows = check(await db().from('plans').select('*').eq('user_id', userId)) as PlanRow[];
+  const out: MyPlans = { plans: {}, reminders: {}, hidden: [] };
+  for (const r of rows) {
+    const k = planKey(r);
+    out.plans[k] = r.plan;
+    out.reminders[k] = r.reminder;
+    if (r.hidden) out.hidden.push(k);
+  }
+  return out;
+}
+
+export async function upsertPlans(userId: string, items: { key: string; plan: Plan; reminder: Reminder; hidden: boolean }[]) {
+  if (!items.length) return;
+  const rows = items.map((i) => ({ user_id: userId, ...splitKey(i.key), plan: i.plan, reminder: i.reminder, hidden: i.hidden }));
+  check(await db().from('plans').upsert(rows));
+}
+
+export async function deletePlans(userId: string, keys: string[]) {
+  for (const key of keys) {
+    const { event_id, date } = splitKey(key);
+    check(await db().from('plans').delete().match({ user_id: userId, event_id, date }));
+  }
+}
+
+export async function deleteMyAccount() {
+  check(await db().rpc('delete_my_account'));
+}
+
+// ---------------------------------------------------------------------------
+// Friends
+// ---------------------------------------------------------------------------
+
+interface FriendshipRow {
+  requester: string;
+  addressee: string;
+  status: 'pending' | 'accepted';
+}
+
+export interface FriendsData {
+  friends: Friend[];
+  requests: FriendRequest[];
+  /** People this person has asked, who haven't answered yet. */
+  sent: FriendRequest[];
+}
+
+export async function friendsData(userId: string): Promise<FriendsData> {
+  const links = check(await db().from('friendships').select('*')) as FriendshipRow[];
+  const otherIds = links.map((l) => (l.requester === userId ? l.addressee : l.requester));
+  if (!otherIds.length) return { friends: [], requests: [], sent: [] };
+  const profiles = (check(await db().from('profiles').select('*').in('id', otherIds)) as ProfileRow[]).map(toProfile);
+  const byId = new Map(profiles.map((p) => [p.id, p]));
+  const accepted = links.filter((l) => l.status === 'accepted').map((l) => (l.requester === userId ? l.addressee : l.requester));
+  const planRows = accepted.length ? (check(await db().from('plans').select('*').in('user_id', accepted)) as PlanRow[]) : [];
+
+  const asRequest = (id: string): FriendRequest | null => {
+    const p = byId.get(id);
+    return p ? { id, name: p.displayName, handle: p.handle, initials: initialsOf(p.displayName), color: p.color } : null;
+  };
+  const friends: Friend[] = accepted
+    .map((id) => byId.get(id))
+    .filter((p): p is Profile => Boolean(p))
+    .map((p) => ({
+      id: p.id,
+      name: p.displayName,
+      initials: initialsOf(p.displayName),
+      color: p.color,
+      likes: p.genres,
+      plans: Object.fromEntries(planRows.filter((r) => r.user_id === p.id).map((r) => [planKey(r), r.plan])),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    friends,
+    requests: links.filter((l) => l.status === 'pending' && l.addressee === userId).map((l) => asRequest(l.requester)).filter((x): x is FriendRequest => Boolean(x)),
+    sent: links.filter((l) => l.status === 'pending' && l.requester === userId).map((l) => asRequest(l.addressee)).filter((x): x is FriendRequest => Boolean(x)),
+  };
+}
+
+/** Sends a friend request by username. Returns what to tell the person. */
+export async function sendFriendRequest(userId: string, handle: string): Promise<string> {
+  const clean = handle.trim().replace(/^@/, '').toLowerCase();
+  if (!clean) return 'Type a username.';
+  const found = check(await db().rpc('find_profile', { p_handle: clean })) as { id: string; display_name: string | null; handle: string }[];
+  if (!found?.length) return `No one has the username @${clean}.`;
+  const res = await db().from('friendships').insert({ requester: userId, addressee: found[0].id });
+  if (res.error?.code === '23505') return `You've already asked @${clean}.`;
+  if (res.error) throw new Error(res.error.message);
+  return `Request sent to ${found[0].display_name || '@' + found[0].handle}.`;
+}
+
+export async function answerFriendRequest(userId: string, fromId: string, accept: boolean) {
+  const q = db().from('friendships');
+  check(
+    accept
+      ? await q.update({ status: 'accepted' }).match({ requester: fromId, addressee: userId })
+      : await q.delete().match({ requester: fromId, addressee: userId }),
+  );
+}
+
+export async function removeFriend(userId: string, otherId: string) {
+  check(await db().from('friendships').delete().or(`and(requester.eq.${userId},addressee.eq.${otherId}),and(requester.eq.${otherId},addressee.eq.${userId})`));
+}
+
+export async function blockPerson(userId: string, otherId: string) {
+  await removeFriend(userId, otherId);
+  check(await db().from('blocks').insert({ blocked_profile: otherId }));
+}
+
+// ---------------------------------------------------------------------------
+// Safety
+// ---------------------------------------------------------------------------
+
+export async function reportEvent(eventId: string, reason: string) {
+  check(await db().from('reports').insert({ event_id: eventId, reason }));
+}
+
+export async function reportPerson(profileId: string, reason: string) {
+  check(await db().from('reports').insert({ profile_id: profileId, reason }));
+}
+
+export async function blockOrganizer(organizerId: string) {
+  check(await db().from('blocks').insert({ blocked_organizer: organizerId }));
+}
+
+// ---------------------------------------------------------------------------
+// Organizers
+// ---------------------------------------------------------------------------
+
+interface OrganizerRow {
+  id: string;
+  name: string;
+  role: string;
+  website: string | null;
+  verified: boolean;
+}
+
+const toOrganizer = (r: OrganizerRow): Organizer => ({ id: r.id, name: r.name, role: r.role, website: r.website ?? undefined, verified: r.verified });
+
+export async function myOrganizer(userId: string): Promise<Organizer | null> {
+  const rows = check(await db().from('organizers').select('*').eq('owner', userId).order('created_at').limit(1)) as OrganizerRow[];
+  return rows[0] ? toOrganizer(rows[0]) : null;
+}
+
+export async function createOrganizer(
+  userId: string,
+  o: { name: string; role: string; website?: string; verificationMethod: string; verificationNote?: string },
+): Promise<Organizer> {
+  const row = check(
+    await db()
+      .from('organizers')
+      .insert({ owner: userId, name: o.name.trim(), role: o.role, website: o.website || null, verification_method: o.verificationMethod, verification_note: o.verificationNote || null })
+      .select()
+      .single(),
+  ) as OrganizerRow;
+  return toOrganizer(row);
+}
+
+export async function organizerListings(organizerId: string): Promise<Listings> {
+  const venues = (check(await db().from('venues').select('*').eq('organizer_id', organizerId)) as VenueRow[]).map(toVenue);
+  const rows = check(await db().from('events').select('*, venue:venues(*)').eq('organizer_id', organizerId)) as (EventRow & { venue: VenueRow })[];
+  const all = new Map(venues.map((v) => [v.id, v]));
+  for (const r of rows) if (!all.has(r.venue.id)) all.set(r.venue.id, toVenue(r.venue));
+  return { events: rows.map(toSeries), venues: [...all.values()] };
+}
+
+export async function addVenue(organizerId: string, v: { name: string; type: string; address: string; lat: number; lng: number }): Promise<Venue> {
+  const row = check(await db().from('venues').insert({ organizer_id: organizerId, ...v }).select().single()) as VenueRow;
+  return toVenue(row);
+}
+
+/** Creates or updates a listing. New listings get their id from the database. */
+export async function saveEvent(organizerId: string, s: EventSeries, isNew: boolean): Promise<EventSeries> {
+  const row = fromSeries(s, organizerId);
+  const res = isNew
+    ? await db().from('events').insert(row).select().single()
+    : await db().from('events').update(row).eq('id', s.id).select().single();
+  return toSeries(check(res) as EventRow);
+}
+
+/** Many listings at once, from a spreadsheet. */
+export async function saveEvents(organizerId: string, list: EventSeries[]): Promise<number> {
+  if (!list.length) return 0;
+  const rows = check(await db().from('events').insert(list.map((s) => fromSeries(s, organizerId))).select('id')) as { id: string }[];
+  return rows.length;
+}

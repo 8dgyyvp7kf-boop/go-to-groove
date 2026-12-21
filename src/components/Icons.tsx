@@ -84,3 +84,9 @@ export const Verified = ({ size = 20 }: { size?: number }) => (
     <path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+export const Person = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c1.2-4 4.2-6 8-6s6.8 2 8 6" /></svg>
+);
+export const Flag = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></svg>
+);

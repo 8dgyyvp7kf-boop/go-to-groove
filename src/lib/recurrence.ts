@@ -84,3 +84,14 @@ export function describeRecurrence(start: DateStr, rule: Recurrence, startTime: 
         : ', with no end date';
   return `${s}, ${formatTime(startTime)}${end}.`;
 }
+
+/** The last date a listing can happen, or null when it repeats with no end. Saved with the listing so searches can skip finished ones. */
+export function lastDate(series: Pick<EventSeries, 'start' | 'recurrence' | 'extraDates'>): DateStr | null {
+  const rule = series.recurrence;
+  if (!rule) return [series.start, ...(series.extraDates ?? [])].sort().at(-1)!;
+  if (rule.ends.kind === 'never') return null;
+  if (rule.ends.kind === 'date') return rule.ends.date;
+  // "After N times": the Nth date. Each step is at most one interval of a year, so this horizon always reaches it.
+  const horizon = addDays(series.start, 366 * Math.max(1, rule.interval) * Math.max(1, rule.ends.count) + 7);
+  return seriesDates(series.start, rule, horizon).at(-1) ?? series.start;
+}

@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react';
+import { useStore } from '../state/store';
+import { canSearchPlaces, currentPosition, placeName, searchPlaces, type Found } from '../lib/location';
+import { Pin, Search } from './Icons';
+
+/** Sets where the person searches from: their device location, or a place they search for. */
+export default function LocationPicker({ onDone }: { onDone?: () => void }) {
+  const { setLocation, state } = useStore();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Found[]>([]);
+
+  useEffect(() => {
+    if (query.trim().length < 2 || !canSearchPlaces()) return setResults([]);
+    const timer = setTimeout(() => {
+      searchPlaces(query, { near: state.location ?? undefined }).then(setResults).catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query, state.location]);
+
+  const useDevice = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const p = await currentPosition();
+      setLocation({ ...p, label: await placeName(p.lat, p.lng) });
+      onDone?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="stack" style={{ gap: 14 }}>
+      <div className="stack" style={{ gap: 6 }}>
+        <h2 style={{ fontSize: 22 }}>Where are you?</h2>
+        <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>We show events nearest to you first. Your location stays on your device and is never shown to friends.</p>
+      </div>
+      <button type="button" className="btn primary big" onClick={useDevice} disabled={busy}>
+        <Pin size={18} /> {busy ? 'Finding you…' : 'Use my current location'}
+      </button>
+      {canSearchPlaces() && (
+        <>
+          <span className="small" style={{ textAlign: 'center' }}>or</span>
+          <label className="search">
+            <Search size={18} />
+            <span className="sr">Search for a city or neighborhood</span>
+            <input type="search" placeholder="Search for a city or neighborhood" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          {results.length > 0 && (
+            <ul className="stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 4 }} aria-label="Places">
+              {results.map((r) => (
+                <li key={`${r.lat},${r.lng}`}>
+                  <button
+                    type="button"
+                    className="btn quiet"
+                    style={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', fontSize: 14 }}
+                    onClick={() => {
+                      setLocation({ lat: r.lat, lng: r.lng, label: r.label });
+                      onDone?.();
+                    }}
+                  >
+                    {r.address}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      {error && <div role="alert" className="info" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
+    </div>
+  );
+}

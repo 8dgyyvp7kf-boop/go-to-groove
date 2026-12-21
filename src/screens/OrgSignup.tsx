@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useStore } from '../state/store';
 import { Back } from '../components/Icons';
 
@@ -11,27 +11,43 @@ const ROLES: [string, string, string][] = [
   ['gallery', 'Gallery or museum', 'Openings and exhibits'],
   ['community', 'Community group', 'Nonprofits, clubs, meetups'],
 ];
-const MATCHES = [
-  { name: 'The Blue Room', sub: 'Bar & lounge', events: 'Imported events waiting for you' },
-  { name: 'Blue Room Studios', sub: 'Rehearsal space', events: 'No events yet' },
-];
 const METHODS: [string, string, string][] = [
-  ['email', "Email at your venue's website", "We send a code to an address ending in your website's domain."],
-  ['phone', 'Call the listed phone number', "We call the venue's public number with a code."],
+  ['email', "Email at your website's address", "We send a code to an address at your website's domain."],
+  ['phone', 'Call your public phone number', 'We call the number listed for you with a code.'],
   ['social', 'Post from your official social account', 'Share a one-time code from the account linked on your website.'],
 ];
 
 export default function OrgSignup() {
-  const { update } = useStore();
+  const store = useStore();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [role, setRole] = useState('venue');
-  const [match, setMatch] = useState(0);
+  const [name, setName] = useState('');
+  const [website, setWebsite] = useState('');
   const [method, setMethod] = useState('email');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const finish = () => {
-    update((s) => ({ ...s, organizerSignedUp: true }));
-    navigate('/org');
+  if (store.organizer) return <Navigate to="/org" replace />;
+  if (store.mode === 'live' && !store.account) return <Navigate to="/signin?next=/org/signup" replace />;
+
+  const next = async () => {
+    setError('');
+    if (step === 2) {
+      if (!name.trim()) return setError('Add the name people know you by.');
+      if (website && !/^https?:\/\/\S+\.\S+/.test(website)) return setError('Websites start with https://');
+    }
+    if (step < 3) return setStep(step + 1);
+    setBusy(true);
+    try {
+      await store.becomeOrganizer({ name, role, website: website || undefined, verificationMethod: method, verificationNote: note || undefined });
+      navigate('/org', { replace: true });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -49,7 +65,7 @@ export default function OrgSignup() {
             {[1, 2, 3].map((i) => <span key={i} className={i <= step ? 'on' : ''} />)}
           </div>
           <div className="progress" style={{ fontSize: 11, fontWeight: 600 }}>
-            {['Account', 'Claim profile', 'Verify'].map((l, i) => (
+            {['About you', 'Your details', 'Verify'].map((l, i) => (
               <b key={l} style={{ fontWeight: 600, color: i < step ? 'var(--ink)' : 'var(--faint)' }}>{l}</b>
             ))}
           </div>
@@ -63,53 +79,31 @@ export default function OrgSignup() {
               <h1 style={{ fontSize: 26 }}>List your events for free</h1>
               <p className="muted" style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>Reach people nearby who are looking for what you host. What best describes you?</p>
             </div>
-            <div className="grid2" style={{ gap: 10 }}>
+            <div className="grid2" style={{ gap: 10 }} role="radiogroup" aria-label="What best describes you">
               {ROLES.map(([id, label, sub]) => (
-                <button key={id} type="button" className={`choice${role === id ? ' on' : ''}`} aria-pressed={role === id} onClick={() => setRole(id)} style={{ minHeight: 76 }}>
+                <button key={id} type="button" role="radio" aria-checked={role === id} className={`choice${role === id ? ' on' : ''}`} onClick={() => setRole(id)} style={{ minHeight: 76 }}>
                   <span style={{ fontSize: 15, fontWeight: 600 }}>{label}</span>
                   <span className="small" style={{ color: 'var(--muted-2)' }}>{sub}</span>
                 </button>
               ))}
-            </div>
-            <div className="stack" style={{ gap: 12 }}>
-              <label className="lbl">Your name<input className="field" type="text" autoComplete="name" /></label>
-              <label className="lbl">Work email<input className="field" type="email" autoComplete="email" /></label>
-              <label className="lbl">Password<input className="field" type="password" autoComplete="new-password" /></label>
             </div>
           </>
         )}
         {step === 2 && (
           <>
             <div className="stack" style={{ gap: 6 }}>
-              <h1 style={{ fontSize: 26 }}>Find your profile</h1>
-              <p className="muted" style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>Your venue may already be listed from imported events. Claim it to manage those events yourself.</p>
+              <h1 style={{ fontSize: 26 }}>Your details</h1>
+              <p className="muted" style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>This is how you'll appear on your listings.</p>
             </div>
-            <label className="lbl">
-              Search venues and artists
-              <input className="field" type="search" defaultValue="Blue Room" />
-            </label>
-            {MATCHES.map((m, i) => (
-              <div key={m.name} className="choice row" style={{ borderColor: match === i ? 'var(--ink)' : undefined, flexDirection: 'row' }}>
-                <span className="stack" style={{ flex: 1, gap: 3 }}>
-                  <span style={{ fontSize: 15, fontWeight: 600 }}>{m.name}</span>
-                  <span className="muted">{m.sub}</span>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--blue)' }}>{m.events}</span>
-                </span>
-                <button type="button" className={`btn${match === i ? ' primary' : ''}`} style={{ minHeight: 44, fontSize: 14 }} aria-pressed={match === i} onClick={() => setMatch(i)}>
-                  {match === i ? 'Selected' : 'Claim'}
-                </button>
-              </div>
-            ))}
-            <button type="button" className="btn quiet" style={{ borderStyle: 'dashed' }} onClick={() => setStep(3)}>
-              Not listed? Create a new profile
-            </button>
+            <label className="lbl">Name people know you by<input className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" /></label>
+            <label className="lbl">Website or main social page (optional)<input className="field" type="url" placeholder="https://" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
           </>
         )}
         {step === 3 && (
           <>
             <div className="stack" style={{ gap: 6 }}>
-              <h1 style={{ fontSize: 26 }}>Verify you run {MATCHES[match].name}</h1>
-              <p className="muted" style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>So no one else can post as you. Pick one way to confirm.</p>
+              <h1 style={{ fontSize: 26 }}>Verify you run {name || 'this'}</h1>
+              <p className="muted" style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>So no one else can post as you. You can list events right away; a Verified badge appears once we've checked.</p>
             </div>
             <div className="stack" role="radiogroup" aria-label="Verification method">
               {METHODS.map(([id, label, sub]) => (
@@ -119,15 +113,16 @@ export default function OrgSignup() {
                 </button>
               ))}
             </div>
-            <div className="info">Most checks finish within a minute. If we can't confirm automatically, our team reviews it within [REVIEW TIME].</div>
+            <label className="lbl">Anything that helps us check (optional)<textarea className="field" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example, the email or phone number to use" /></label>
           </>
         )}
+        {error && <div className="info" role="alert" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
       </main>
       <div className="footer" style={{ flexDirection: 'column', gap: 10 }}>
-        <button type="button" className="btn primary big" style={{ width: '100%' }} onClick={() => (step < 3 ? setStep(step + 1) : finish())}>
-          {step < 3 ? 'Continue' : 'Send verification'}
+        <button type="button" className="btn primary big" style={{ width: '100%' }} disabled={busy} onClick={next}>
+          {step < 3 ? 'Continue' : busy ? 'Sending…' : 'Send for verification'}
         </button>
-        <span className="small" style={{ textAlign: 'center' }}>Free to list. By continuing you agree to the [ORGANIZER TERMS].</span>
+        <span className="small" style={{ textAlign: 'center' }}>Free to list. By continuing you agree to the <Link to="/terms">Terms</Link>.</span>
       </div>
     </div>
   );

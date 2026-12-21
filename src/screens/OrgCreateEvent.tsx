@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../state/store';
 import { CATEGORIES, GENRES, MAX_ORGANIZER_GENRES } from '../data/catalog';
-import { SAMPLE_ORGANIZER, VENUES } from '../data/sample';
+import VenueForm from '../components/VenueForm';
 import { addDays, formatMonthDay, today, weekday, WEEKDAY_LONG } from '../lib/dates';
 import { describeRecurrence } from '../lib/recurrence';
 import { Chip, MultiChips } from '../components/ui';
@@ -14,31 +14,40 @@ type EndChoice = 'never' | 'date' | 'count';
 const UNIT: Record<Freq, string> = { daily: 'day', weekly: 'week', yearly: 'year' };
 
 export default function OrgCreateEvent() {
-  const { update } = useStore();
+  const store = useStore();
   const navigate = useNavigate();
+  const { id } = useParams();
   const t = today();
+  // Editing an existing listing starts from its saved details.
+  const ex = id ? store.myEvents.find((e) => e.id === id) : undefined;
+  const r = ex?.recurrence;
 
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<Category>('concert');
-  const [genres, setGenres] = useState<string[]>([]);
-  const [venueId, setVenueId] = useState(SAMPLE_ORGANIZER.venueId);
-  const [date, setDate] = useState(t);
-  const [startTime, setStartTime] = useState('20:00');
-  const [endTime, setEndTime] = useState('23:00');
-  const [repeat, setRepeat] = useState<RepeatChoice>('none');
-  const [interval, setInterval] = useState(1);
-  const [weekdays, setWeekdays] = useState<number[]>([weekday(t)]);
-  const [skipWeekends, setSkipWeekends] = useState(false);
-  const [ends, setEnds] = useState<EndChoice>('never');
-  const [until, setUntil] = useState(addDays(t, 90));
-  const [times, setTimes] = useState(10);
-  const [extraDates, setExtraDates] = useState<string[]>([]);
-  const [free, setFree] = useState(false);
-  const [price, setPrice] = useState('');
-  const [ticketUrl, setTicketUrl] = useState('');
-  const [ages, setAges] = useState('All ages');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState(ex?.title ?? '');
+  const [category, setCategory] = useState<Category>(ex?.category ?? 'concert');
+  const [genres, setGenres] = useState<string[]>(ex?.genres ?? []);
+  const [venueId, setVenueId] = useState(ex?.venueId ?? store.myVenues[0]?.id ?? '');
+  const [addingVenue, setAddingVenue] = useState(store.myVenues.length === 0);
+  const [date, setDate] = useState(ex?.start ?? t);
+  const [startTime, setStartTime] = useState(ex?.startTime ?? '20:00');
+  const [endTime, setEndTime] = useState(ex?.endTime ?? '23:00');
+  const [repeat, setRepeat] = useState<RepeatChoice>(r ? r.freq : ex?.extraDates?.length ? 'multi' : 'none');
+  const [interval, setInterval] = useState(r?.interval ?? 1);
+  const [weekdays, setWeekdays] = useState<number[]>(r?.weekdays ?? [weekday(ex?.start ?? t)]);
+  const [skipWeekends, setSkipWeekends] = useState(r?.skipWeekends ?? false);
+  const [ends, setEnds] = useState<EndChoice>(r?.ends.kind ?? 'never');
+  const [until, setUntil] = useState(r?.ends.kind === 'date' ? r.ends.date : addDays(t, 90));
+  const [times, setTimes] = useState(r?.ends.kind === 'count' ? r.ends.count : 10);
+  const [extraDates, setExtraDates] = useState<string[]>(ex?.extraDates ?? []);
+  const [free, setFree] = useState(ex?.free ?? false);
+  const [price, setPrice] = useState(ex?.price ?? '');
+  const [ticketUrl, setTicketUrl] = useState(ex?.ticketUrl ?? '');
+  const [ages, setAges] = useState(ex?.ages ?? 'All ages');
+  const [description, setDescription] = useState(ex?.description ?? '');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  if (!store.organizer) return <Navigate to="/org/signup" replace />;
+  if (id && !ex) return <Navigate to="/org" replace />;
 
   const recurring = repeat === 'daily' || repeat === 'weekly' || repeat === 'yearly';
   const rule: Recurrence | undefined = recurring
@@ -51,33 +60,44 @@ export default function OrgCreateEvent() {
       }
     : undefined;
 
-  const save = (status: 'live' | 'draft') => {
+  const save = async (status: 'live' | 'draft') => {
+    setError('');
+    if (!venueId || addingVenue) return setError('Choose where the event is, or finish adding the venue.');
     if (status === 'live') {
       if (!title.trim()) return setError('Add an event name.');
       if (repeat === 'weekly' && weekdays.length === 0) return setError('Pick at least one day of the week.');
       if (recurring && ends === 'date' && until < date) return setError('The last date is before the first one.');
+      if (ticketUrl && !/^https?:\/\/\S+\.\S+/.test(ticketUrl)) return setError('Ticket links start with https://');
     }
     const series: EventSeries = {
-      id: `my-${Date.now().toString(36)}`,
+      id: ex?.id ?? 'new',
       title: title.trim() || 'Untitled event',
       category,
       genres: category === 'concert' ? genres : [],
       venueId,
       start: date,
       startTime,
-      endTime,
+      endTime: endTime || undefined,
       recurrence: rule,
       extraDates: repeat === 'multi' ? extraDates.filter(Boolean) : undefined,
+      cancelledDates: ex?.cancelledDates,
       free,
       price: free ? undefined : price || undefined,
       ages,
       ticketUrl: ticketUrl || undefined,
-      description: description.trim() || 'Details from the organizer coming soon.',
-      organizerId: SAMPLE_ORGANIZER.id,
+      description: description.trim(),
+      organizerId: store.organizer!.id,
       status,
     };
-    update((s) => ({ ...s, createdEvents: [...s.createdEvents, series] }));
-    navigate('/org');
+    setBusy(true);
+    try {
+      await store.saveEvent(series, !ex);
+      navigate('/org');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't save. Try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -86,8 +106,8 @@ export default function OrgCreateEvent() {
         <button type="button" className="icon-btn" aria-label="Close" onClick={() => navigate('/org')}>
           <Close />
         </button>
-        <h1 style={{ fontSize: 20 }}>New event</h1>
-        <button type="button" className="link-btn" style={{ textDecoration: 'none' }} onClick={() => save('draft')}>
+        <h1 style={{ fontSize: 20 }}>{ex ? 'Edit event' : 'New event'}</h1>
+        <button type="button" className="link-btn" style={{ textDecoration: 'none' }} disabled={busy} onClick={() => save('draft')}>
           Save draft
         </button>
       </div>
@@ -121,15 +141,28 @@ export default function OrgCreateEvent() {
 
         <section className="stack">
           <h2>Where</h2>
-          <label className="lbl">
-            Venue
-            <select className="field" value={venueId} onChange={(e) => setVenueId(e.target.value)}>
-              {VENUES.map((v) => (
-                <option key={v.id} value={v.id}>{v.name} · {v.type}</option>
-              ))}
-            </select>
-          </label>
-          <span className="small">Venues come from a list, so distances in the app are exact.</span>
+          {store.myVenues.length > 0 && !addingVenue && (
+            <>
+              <label className="lbl">
+                Venue
+                <select className="field" value={venueId} onChange={(e) => setVenueId(e.target.value)}>
+                  {store.myVenues.map((v) => (
+                    <option key={v.id} value={v.id}>{v.name} · {v.type}</option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setAddingVenue(true)}>+ Add another venue</button>
+            </>
+          )}
+          {addingVenue && (
+            <VenueForm
+              onCancel={store.myVenues.length ? () => setAddingVenue(false) : undefined}
+              onSaved={(v) => {
+                setVenueId(v.id);
+                setAddingVenue(false);
+              }}
+            />
+          )}
         </section>
 
         <section className="stack" style={{ gap: 14 }}>
@@ -257,13 +290,15 @@ export default function OrgCreateEvent() {
 
         <section className="stack">
           <h2><label htmlFor="desc">Description</label></h2>
-          <textarea id="desc" className="field" rows={5} placeholder="Who's playing, what to expect, dress code" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <textarea id="desc" className="field" rows={5} placeholder="Who's playing, what to expect, dress code" maxLength={5000} value={description} onChange={(e) => setDescription(e.target.value)} />
         </section>
         {error && <div className="info" role="alert" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
       </main>
       <div className="footer">
         <button type="button" className="btn big" onClick={() => navigate('/org')}>Cancel</button>
-        <button type="button" className="btn primary big" style={{ flex: 1.4 }} onClick={() => save('live')}>Publish event</button>
+        <button type="button" className="btn primary big" style={{ flex: 1.4 }} disabled={busy} onClick={() => save('live')}>
+          {busy ? 'Saving…' : ex?.status === 'live' ? 'Save changes' : 'Publish event'}
+        </button>
       </div>
     </div>
   );

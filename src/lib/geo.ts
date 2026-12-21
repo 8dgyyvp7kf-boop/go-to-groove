@@ -24,3 +24,11 @@ export function offsetMiles(origin: LatLng, dx: number, dy: number): LatLng {
 export function walkingMinutes(miles: number): number {
   return Math.max(1, Math.round(miles * 20));
 }
+
+/** Miles east (dx) and north (dy) of `origin`: the reverse of offsetMiles. */
+export function relativeMiles(origin: LatLng, point: LatLng): { dx: number; dy: number } {
+  return {
+    dx: (point.lng - origin.lng) * 69.0 * Math.cos((origin.lat * Math.PI) / 180),
+    dy: (point.lat - origin.lat) * 69.0,
+  };
+}

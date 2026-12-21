@@ -1,0 +1,27 @@
+# Supabase project settings used by the Supabase CLI (`supabase link`, `supabase db push`, `supabase functions deploy`).
+project_id = "go-to-groove"
+
+[api]
+schemas = ["public"]
+max_rows = 3000
+
+[auth]
+# The web address of the app, used in sign-in emails. Change to your domain.
+site_url = "https://example.com"
+additional_redirect_urls = ["capacitor://localhost", "https://localhost"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+# Six-digit codes that last an hour. The email template must show {{ .Token }} (see LAUNCH.md).
+otp_length = 6
+otp_expiry = 3600
+enable_confirmations = false
+
+[auth.email.template.magic_link]
+subject = "Your Go to Groove sign-in code"
+content_path = "./supabase/templates/code.html"
+
+[functions.import-area]
+# Anyone using the app may trigger an area refresh; the function limits itself per area and per day.
+verify_jwt = false

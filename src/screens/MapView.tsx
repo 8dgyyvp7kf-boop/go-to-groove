@@ -1,14 +1,17 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { lazy, Suspense, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import { search, useStore } from '../state/store';
 import { categoryInfo } from '../data/catalog';
 import { formatShort, formatTime } from '../lib/dates';
 import { BottomNav } from '../components/ui';
 import { Chevron, ListIcon, Search, Sliders } from '../components/Icons';
+import { config } from '../lib/config';
+
+const RealMap = lazy(() => import('../components/RealMap'));
 
 /**
- * A schematic map: pins sit at each venue's real offset from the person, scaled to the distance limit.
- * Phase 2 swaps this for a real map with street tiles.
+ * Events on a map. With real listings and a map key it's a street map.
+ * With sample listings it's a schematic: pins sit at each venue's offset from the person, scaled to the distance limit.
  */
 export default function MapView() {
   const store = useStore();
@@ -18,6 +21,8 @@ export default function MapView() {
   // One pin per venue: the nearest-soonest event there.
   const pins = results.filter((o, i) => results.findIndex((x) => x.venue.id === o.venue.id) === i);
   const sel = pins[Math.min(picked, pins.length - 1)];
+  if (store.mode === 'live' && !store.state.location) return <Navigate to="/" replace />;
+  const real = store.mode === 'live' && Boolean(config.maptilerKey && store.state.location);
   const radius = 42; // % of the map's shorter side for the distance ring
   const pos = (dx: number, dy: number) => ({ left: `${50 + (dx / f.maxMiles) * radius}%`, top: `${50 - (dy / f.maxMiles) * radius}%` });
 
@@ -25,6 +30,12 @@ export default function MapView() {
     <div className="screen">
       <h1 className="sr">Events on a map</h1>
       <div className="map">
+        {real ? (
+          <Suspense fallback={null}>
+            <RealMap center={store.state.location!} maxMiles={f.maxMiles} pins={pins} selected={Math.min(picked, pins.length - 1)} onPick={setPicked} />
+          </Suspense>
+        ) : (
+        <>
         <svg className="streets" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100">
           <rect x="62" y="14" width="40" height="18" rx="3" fill="#D6E8D0" />
           <path d="M-5 76 L105 68 L105 77 L-5 85z" fill="#CFE0EE" />
@@ -55,6 +66,8 @@ export default function MapView() {
         })}
         <div className="me" role="img" aria-label="You are here" style={{ left: '50%', top: '50%' }} />
         </div>
+        </>
+        )}
         <div className="map-top">
           <label className="search" style={{ flex: 1 }}>
             <Search size={18} />
