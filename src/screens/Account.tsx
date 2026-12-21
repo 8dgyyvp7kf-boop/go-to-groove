@@ -118,7 +118,7 @@ export default function Account() {
       {account && (
         <section className="stack">
           <button type="button" className="btn" onClick={() => store.signOut().then(() => navigate('/'))}>Sign out</button>
-          <button type="button" className="btn quiet" style={{ color: '#a3360b' }} disabled={busy} onClick={remove}>Delete account</button>
+          <button type="button" className="btn quiet" style={{ color: 'var(--danger)' }} disabled={busy} onClick={remove}>Delete account</button>
         </section>
       )}
       {store.mode === 'demo' && (

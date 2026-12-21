@@ -56,7 +56,7 @@ export default function Saved() {
           {shared ? `Your friends can see ${shown} of your upcoming events, and whether you're going or interested.` : 'Only you can see your saved events.'}
         </span>
         {shared && (
-          <div className="stack" style={{ borderTop: '1px solid #efede7', paddingTop: 12 }}>
+          <div className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
             <Link to="/friends" className="row" style={{ minHeight: 44, textDecoration: 'none' }}>
               <span className="avatars">
                 {friends.slice(0, 3).map((f) => <Avatar key={f.id} f={f} size={32} />)}

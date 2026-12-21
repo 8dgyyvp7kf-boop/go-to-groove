@@ -116,7 +116,7 @@ export default function OrgSignup() {
             <label className="lbl">Anything that helps us check (optional)<textarea className="field" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example, the email or phone number to use" /></label>
           </>
         )}
-        {error && <div className="info" role="alert" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
+        {error && <div className="info" role="alert" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>{error}</div>}
       </main>
       <div className="footer" style={{ flexDirection: 'column', gap: 10 }}>
         <button type="button" className="btn primary big" style={{ width: '100%' }} disabled={busy} onClick={next}>

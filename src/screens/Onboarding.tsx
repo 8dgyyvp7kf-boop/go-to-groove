@@ -78,7 +78,7 @@ function Tile({ label, on, onClick }: { label: string; on: boolean; onClick: () 
     >
       {label}
       {on && (
-        <span style={{ position: 'absolute', top: 5, right: 5, background: '#fff', color: 'var(--ink)', borderRadius: '50%', display: 'flex' }}>
+        <span style={{ position: 'absolute', top: 5, right: 5, background: 'var(--accent)', color: 'var(--on-accent)', borderRadius: '50%', display: 'flex' }}>
           <Check size={14} />
         </span>
       )}

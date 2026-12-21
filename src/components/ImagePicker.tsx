@@ -34,7 +34,7 @@ export default function ImagePicker({ value, onChange, onBusy }: { value?: strin
         aria-label={value ? 'Change the main image' : 'Add a main image'}
         style={{
           position: 'relative', width: '100%', aspectRatio: '16 / 9', borderRadius: 14, overflow: 'hidden', padding: 0, cursor: 'pointer',
-          border: value ? '1px solid var(--line)' : '2px dashed var(--line)', background: '#F4F1EA', color: 'inherit', font: 'inherit',
+          border: value ? '1px solid var(--line)' : '2px dashed var(--line)', background: 'var(--well)', color: 'inherit', font: 'inherit',
         }}
       >
         {value ? (
@@ -57,7 +57,7 @@ export default function ImagePicker({ value, onChange, onBusy }: { value?: strin
       )}
       <span className="small">One image per event. Only use a photo you took or have permission to use.</span>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      {error && <div role="alert" className="info" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
+      {error && <div role="alert" className="info" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>{error}</div>}
     </div>
   );
 }
