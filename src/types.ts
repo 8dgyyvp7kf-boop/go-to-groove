@@ -95,6 +95,8 @@ export interface Organizer {
   name: string;
   role: string;
   website?: string;
+  /** Logo or photo shown with the organizer's listings. */
+  logoUrl?: string;
   verified: boolean;
 }
 
@@ -104,6 +106,7 @@ export interface FriendRequest {
   handle: string;
   initials: string;
   color: string;
+  avatarUrl?: string;
 }
 
 /** One date of a listing: what people search, save and go to. */
@@ -120,6 +123,7 @@ export interface Friend {
   name: string;
   initials: string;
   color: string;
+  avatarUrl?: string;
   likes: string[];
   plans: Record<string, Plan>;
 }

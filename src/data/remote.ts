@@ -45,6 +45,7 @@ interface ProfileRow {
   genres: string[];
   types: string[];
   sharing: 'private' | 'friends';
+  avatar_url: string | null;
 }
 
 interface PlanRow {
@@ -64,6 +65,7 @@ export interface Profile {
   genres: string[];
   types: Category[];
   sharing: 'private' | 'friends';
+  avatarUrl?: string;
 }
 
 /** A venue with its real position; dx/dy are filled in later from the person's location. */
@@ -135,6 +137,7 @@ function toProfile(r: ProfileRow): Profile {
     genres: r.genres ?? [],
     types: (r.types ?? []) as Category[],
     sharing: r.sharing,
+    avatarUrl: r.avatar_url ?? undefined,
   };
 }
 
@@ -189,7 +192,7 @@ export async function myProfile(userId: string): Promise<Profile> {
   return toProfile(check(await db().from('profiles').select('*').eq('id', userId).single()) as ProfileRow);
 }
 
-export async function saveProfile(userId: string, p: Partial<Pick<Profile, 'displayName' | 'handle' | 'genres' | 'types' | 'sharing' | 'color'>>) {
+export async function saveProfile(userId: string, p: Partial<Pick<Profile, 'displayName' | 'handle' | 'genres' | 'types' | 'sharing' | 'color'>> & { avatarUrl?: string | null }) {
   const row: Record<string, unknown> = {};
   if (p.displayName !== undefined) row.display_name = p.displayName.trim() || null;
   if (p.handle !== undefined) row.handle = p.handle.trim().toLowerCase();
@@ -197,6 +200,7 @@ export async function saveProfile(userId: string, p: Partial<Pick<Profile, 'disp
   if (p.types !== undefined) row.types = p.types;
   if (p.sharing !== undefined) row.sharing = p.sharing;
   if (p.color !== undefined) row.color = p.color;
+  if (p.avatarUrl !== undefined) row.avatar_url = p.avatarUrl;
   const res = await db().from('profiles').update(row).eq('id', userId);
   if (res.error) {
     if (res.error.code === '23505') throw new Error('That username is taken.');
@@ -268,7 +272,7 @@ export async function friendsData(userId: string): Promise<FriendsData> {
 
   const asRequest = (id: string): FriendRequest | null => {
     const p = byId.get(id);
-    return p ? { id, name: p.displayName, handle: p.handle, initials: initialsOf(p.displayName), color: p.color } : null;
+    return p ? { id, name: p.displayName, handle: p.handle, initials: initialsOf(p.displayName), color: p.color, avatarUrl: p.avatarUrl } : null;
   };
   const friends: Friend[] = accepted
     .map((id) => byId.get(id))
@@ -278,6 +282,7 @@ export async function friendsData(userId: string): Promise<FriendsData> {
       name: p.displayName,
       initials: initialsOf(p.displayName),
       color: p.color,
+      avatarUrl: p.avatarUrl,
       likes: p.genres,
       plans: Object.fromEntries(planRows.filter((r) => r.user_id === p.id).map((r) => [planKey(r), r.plan])),
     }))
@@ -344,10 +349,16 @@ interface OrganizerRow {
   name: string;
   role: string;
   website: string | null;
+  logo_url: string | null;
   verified: boolean;
 }
 
-const toOrganizer = (r: OrganizerRow): Organizer => ({ id: r.id, name: r.name, role: r.role, website: r.website ?? undefined, verified: r.verified });
+const toOrganizer = (r: OrganizerRow): Organizer => ({ id: r.id, name: r.name, role: r.role, website: r.website ?? undefined, logoUrl: r.logo_url ?? undefined, verified: r.verified });
+
+/** Sets or clears an organizer's logo. */
+export async function setOrganizerLogo(organizerId: string, url: string | null): Promise<void> {
+  check(await db().from('organizers').update({ logo_url: url }).eq('id', organizerId));
+}
 
 export async function myOrganizer(userId: string): Promise<Organizer | null> {
   const rows = check(await db().from('organizers').select('*').eq('owner', userId).order('created_at').limit(1)) as OrganizerRow[];
@@ -416,6 +427,18 @@ export async function saveEvent(organizerId: string, s: EventSeries, isNew: bool
 export async function uploadEventImage(organizerId: string, image: Blob): Promise<string> {
   const path = `${organizerId}/${crypto.randomUUID()}.jpg`;
   const bucket = db().storage.from('event-images');
+  const { error } = await bucket.upload(path, image, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
+  if (error) throw new Error(error.message);
+  return bucket.getPublicUrl(path).data.publicUrl;
+}
+
+/**
+ * Uploads a profile picture or organizer logo and returns its public address.
+ * People's pictures go under people/<user id>/, organizer logos under organizers/<organizer id>/.
+ */
+export async function uploadPicture(folder: `people/${string}` | `organizers/${string}`, image: Blob): Promise<string> {
+  const path = `${folder}/${crypto.randomUUID()}.jpg`;
+  const bucket = db().storage.from('profile-pictures');
   const { error } = await bucket.upload(path, image, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
   if (error) throw new Error(error.message);
   return bucket.getPublicUrl(path).data.publicUrl;

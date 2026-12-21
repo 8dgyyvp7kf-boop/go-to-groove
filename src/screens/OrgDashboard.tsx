@@ -6,6 +6,8 @@ import { addDays, formatShort, formatTime, today } from '../lib/dates';
 import { datesBetween, describeRecurrence } from '../lib/recurrence';
 import { CSV_TEMPLATE, parseCsv, rowsToEvents } from '../lib/csv';
 import { Segmented } from '../components/ui';
+import PicturePicker from '../components/PicturePicker';
+import { initialsOf } from '../data/remote';
 import { Chevron, Plus, Repeat, Verified } from '../components/Icons';
 import type { DateStr, EventSeries } from '../types';
 
@@ -76,6 +78,7 @@ export default function OrgDashboard() {
           </div>
           <Link to="/" className="link-btn">Back to app</Link>
         </div>
+        <PicturePicker value={organizer.logoUrl} initials={initialsOf(organizer.name)} color="#e0218a" label="logo or photo" onPick={store.setOrganizerLogo} />
         {!organizer.verified && (
           <div className="info">Your listings are live. We're checking you run {organizer.name}; a Verified badge appears when we're done.</div>
         )}

@@ -40,6 +40,22 @@ exception when insufficient_privilege then raise notice 'ok: cannot upload outsi
 end $$;
 update events set image_url = 'https://example.supabase.co/storage/v1/object/public/event-images/10000000-0000-0000-0000-000000000001/poster.jpg' where title = 'Blues Jam';
 select pg_temp.check((select count(*) from storage.objects) = 1, 'organizer uploads an event image');
+-- Profile pictures: A can upload their own picture and their organizer's logo, nobody else's.
+insert into storage.objects (bucket_id, name) values ('profile-pictures', 'people/00000000-0000-0000-0000-00000000000a/me.jpg');
+insert into storage.objects (bucket_id, name) values ('profile-pictures', 'organizers/10000000-0000-0000-0000-000000000001/logo.jpg');
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('profile-pictures', 'people/00000000-0000-0000-0000-00000000000b/me.jpg');
+  raise exception 'FAILED: uploaded someone else''s profile picture';
+exception when insufficient_privilege then raise notice 'ok: cannot upload someone else''s profile picture';
+end $$;
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('profile-pictures', 'organizers/10000000-0000-0000-0000-0000000000ff/logo.jpg');
+  raise exception 'FAILED: uploaded another organizer''s logo';
+exception when insufficient_privilege then raise notice 'ok: cannot upload another organizer''s logo';
+end $$;
+update profiles set avatar_url = 'https://example.supabase.co/storage/v1/object/public/profile-pictures/people/00000000-0000-0000-0000-00000000000a/me.jpg' where id = auth.uid();
+update organizers set logo_url = 'https://example.supabase.co/storage/v1/object/public/profile-pictures/organizers/10000000-0000-0000-0000-000000000001/logo.jpg' where id = '10000000-0000-0000-0000-000000000001';
+select pg_temp.check((select avatar_url is not null from profiles where id = auth.uid()) and (select logo_url is not null from organizers where id = '10000000-0000-0000-0000-000000000001'), 'people and organizers set their pictures');
 
 -- A cannot mark themself verified
 do $$ begin
@@ -161,6 +177,11 @@ do $$ begin
   insert into storage.objects (bucket_id, name) values ('event-images', '10000000-0000-0000-0000-0000000000c1/x.jpg');
   raise exception 'FAILED: anon uploaded';
 exception when insufficient_privilege then raise notice 'ok: signed-out visitors cannot upload';
+end $$;
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('profile-pictures', 'people/00000000-0000-0000-0000-00000000000a/x.jpg');
+  raise exception 'FAILED: anon uploaded a profile picture';
+exception when insufficient_privilege then raise notice 'ok: signed-out visitors cannot upload profile pictures';
 end $$;
 do $$ begin
   perform delete_my_account();

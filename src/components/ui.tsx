@@ -86,7 +86,9 @@ export function EventCard({ o, extra }: { o: Occurrence; extra?: ReactNode }) {
   );
 }
 
-export function Avatar({ f, size = 40 }: { f: Pick<Friend, 'initials' | 'color'>; size?: number }) {
+export function Avatar({ f, size = 40 }: { f: Pick<Friend, 'initials' | 'color' | 'avatarUrl'>; size?: number }) {
+  if (f.avatarUrl)
+    return <img className="avatar" src={f.avatarUrl} alt="" aria-hidden="true" style={{ width: size, height: size, objectFit: 'cover', background: f.color }} />;
   return (
     <span className="avatar" aria-hidden="true" style={{ width: size, height: size, background: f.color, fontSize: size * 0.36 }}>
       {f.initials}

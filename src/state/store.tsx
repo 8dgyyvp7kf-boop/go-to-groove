@@ -140,6 +140,10 @@ export interface Store {
   saveEvent: (s: EventSeries, isNew: boolean) => Promise<EventSeries>;
   /** Prepares and stores an event's main image; returns the address to save as its imageUrl. */
   uploadEventImage: (file: File) => Promise<string>;
+  /** Uploads (or with null, removes) the signed-in person's profile picture. */
+  setProfilePicture: (file: File | null) => Promise<void>;
+  /** Uploads (or with null, removes) the organizer's logo or photo. */
+  setOrganizerLogo: (file: File | null) => Promise<void>;
   saveEvents: (list: EventSeries[]) => Promise<number>;
 
   sendCode: (email: string) => Promise<void>;
@@ -531,6 +535,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [organizer],
   );
 
+  /** A square-ish picture, small enough for avatars. */
+  const preparePicture = async (file: File) => {
+    const problem = imageProblem(file);
+    if (problem) throw new Error(problem);
+    return shrinkImage(file, 600, 0.85);
+  };
+
+  const setProfilePicture = useCallback<Store['setProfilePicture']>(
+    async (file) => {
+      if (!isLive || !userId) throw new Error('Sign in to add a profile picture.');
+      const url = file ? await remote.uploadPicture(`people/${userId}`, await preparePicture(file)) : null;
+      await remote.saveProfile(userId, { avatarUrl: url });
+      setAccount((a) => (a?.profile ? { ...a, profile: { ...a.profile, avatarUrl: url ?? undefined } } : a));
+    },
+    [userId],
+  );
+
+  const setOrganizerLogo = useCallback<Store['setOrganizerLogo']>(
+    async (file) => {
+      if (!isLive) throw new Error('Logos can be added once the app is connected to its database.');
+      if (!organizer) throw new Error('Set up your organizer profile first.');
+      const url = file ? await remote.uploadPicture(`organizers/${organizer.id}`, await preparePicture(file)) : null;
+      await remote.setOrganizerLogo(organizer.id, url);
+      setOrganizer({ ...organizer, logoUrl: url ?? undefined });
+    },
+    [organizer],
+  );
+
   const saveEvent = useCallback<Store['saveEvent']>(
     async (s, isNew) => {
       if (!isLive) {
@@ -656,6 +688,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addVenue,
     saveEvent,
     uploadEventImage,
+    setProfilePicture,
+    setOrganizerLogo,
     saveEvents,
     sendCode,
     verifyCode,

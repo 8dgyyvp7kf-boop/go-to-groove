@@ -4,6 +4,8 @@ import { useStore } from '../state/store';
 import { config } from '../lib/config';
 import { Screen, Segmented } from '../components/ui';
 import { Chevron } from '../components/Icons';
+import PicturePicker from '../components/PicturePicker';
+import { initialsOf } from '../data/remote';
 
 function Row({ to, label, sub }: { to: string; label: string; sub?: string }) {
   return (
@@ -81,6 +83,15 @@ export default function Account() {
       {account && (
         <section className="stack" style={{ gap: 12 }}>
           <span className="small">Signed in as {account.email}</span>
+          {profile && (
+            <PicturePicker
+              value={profile.avatarUrl}
+              initials={initialsOf(profile.displayName)}
+              color={profile.color}
+              label="profile picture"
+              onPick={store.setProfilePicture}
+            />
+          )}
           <label className="lbl">Your name<input className="field" value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} /></label>
           <label className="lbl">
             Username (friends add you with this)
