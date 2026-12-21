@@ -89,16 +89,6 @@ export default function Filters() {
         </section>
 
         <section className="stack" style={{ gap: 12 }}>
-          <h2>Event types</h2>
-          <MultiChips<Category>
-            options={CATEGORIES.map((c) => c.id)}
-            value={f.categories}
-            onChange={(v) => set({ categories: v })}
-            labels={(id) => CATEGORIES.find((c) => c.id === id)!.plural}
-          />
-        </section>
-
-        <section className="stack" style={{ gap: 12 }}>
           <div className="between">
             <h2>Music genres</h2>
             <span className="muted">{f.genres.length ? `${f.genres.length} selected` : 'Any genre'}</span>
@@ -109,6 +99,15 @@ export default function Filters() {
               Use my genres ({state.myGenres.length})
             </button>
           )}
+        </section>
+        <section className="stack" style={{ gap: 12 }}>
+          <h2>Event types</h2>
+          <MultiChips<Category>
+            options={CATEGORIES.map((c) => c.id)}
+            value={f.categories}
+            onChange={(v) => set({ categories: v })}
+            labels={(id) => CATEGORIES.find((c) => c.id === id)!.plural}
+          />
         </section>
 
         <section className="stack" style={{ gap: 12 }}>

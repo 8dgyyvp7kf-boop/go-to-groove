@@ -90,7 +90,10 @@ function category(e: TmEvent): string | null {
   if (segment === 'music') return 'concert';
   if (segment === 'arts & theatre') {
     if (genre.includes('comedy')) return 'comedy';
-    if (genre.includes('fine art') || genre.includes('visual')) return 'art';
+    if (genre.includes('fine art') || genre.includes('visual')) return 'art_event';
+    if (genre.includes('dance')) return 'dance';
+    if (genre.includes('fashion')) return 'fashion';
+    if (genre.includes('literary') || genre.includes('literature') || genre.includes('poetry')) return 'literature';
     return 'theater';
   }
   if (segment === 'miscellaneous') {
@@ -99,7 +102,8 @@ function category(e: TmEvent): string | null {
     if (genre.includes('fitness') || genre.includes('health')) return 'workout';
     return 'community';
   }
-  // Sports and film aren't Go to Groove categories yet.
+  if (segment === 'sports') return genre.includes('motorsports') || genre.includes('racing') ? 'automotive' : 'sports';
+  // Film isn't a Go to Groove category yet.
   return null;
 }
 
@@ -124,7 +128,7 @@ function image(e: TmEvent): string | null {
 }
 
 function venueType(cat: string): string {
-  return cat === 'concert' ? 'Concert hall' : cat === 'comedy' || cat === 'theater' ? 'Theater' : cat === 'art' ? 'Gallery' : 'Community center';
+  return cat === 'concert' ? 'Concert hall' : cat === 'comedy' || cat === 'theater' ? 'Theater' : cat === 'art' || cat === 'art_event' ? 'Gallery' : cat === 'sports' || cat === 'automotive' ? 'Arena & stadium' : cat === 'farmers_market' ? 'Outdoor & park' : 'Community center';
 }
 
 /** One Ticketmaster event as a venue and a listing, or null if it can't be shown (no place, no date, cancelled, or a category we don't list). */

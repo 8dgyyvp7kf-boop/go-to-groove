@@ -27,16 +27,23 @@ describe('mapEvent', () => {
     });
   });
 
-  it('sorts arts events into comedy, art and theater', () => {
+  it('sorts arts events into comedy, art, dance and theater', () => {
     const arts = (genre: string) => mapEvent({ ...base, classifications: [{ segment: { name: 'Arts & Theatre' }, genre: { name: genre } }] })!.event;
     expect(arts('Comedy').category).toBe('comedy');
-    expect(arts('Fine Art').category).toBe('art');
+    expect(arts('Fine Art').category).toBe('art_event');
+    expect(arts('Dance').category).toBe('dance');
     expect(arts('Musical').category).toBe('theater');
     expect(arts('Comedy').genres).toEqual([]);
   });
 
+  it('lists sports, with motorsports as automotive', () => {
+    const sport = (genre: string) => mapEvent({ ...base, classifications: [{ segment: { name: 'Sports' }, genre: { name: genre } }] })!.event;
+    expect(sport('Basketball').category).toBe('sports');
+    expect(sport('Motorsports/Racing').category).toBe('automotive');
+  });
+
   it('leaves out what it cannot show', () => {
-    expect(mapEvent({ ...base, classifications: [{ segment: { name: 'Sports' } }] })).toBeNull();
+    expect(mapEvent({ ...base, classifications: [{ segment: { name: 'Film' } }] })).toBeNull();
     expect(mapEvent({ ...base, dates: { ...base.dates, status: { code: 'cancelled' } } })).toBeNull();
     expect(mapEvent({ ...base, dates: { start: { localDate: '2027-01-15', dateTBA: true } } })).toBeNull();
     expect(mapEvent({ ...base, _embedded: { venues: [{ id: 'v', name: 'Nowhere' }] } })).toBeNull();

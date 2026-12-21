@@ -11,7 +11,14 @@ export type Category =
   | 'comedy'
   | 'theater'
   | 'food'
-  | 'talk';
+  | 'talk'
+  | 'art_event'
+  | 'fashion'
+  | 'sports'
+  | 'farmers_market'
+  | 'literature'
+  | 'automotive'
+  | 'dance';
 
 export type Plan = 'going' | 'interested';
 export type Reminder = 'off' | '1d' | '3h' | '1h';

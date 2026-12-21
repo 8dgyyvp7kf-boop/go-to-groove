@@ -8,6 +8,7 @@ import type { Category } from '../types';
 export const GENRES = [
   'Rock', 'Pop', 'Hip-Hop', 'R&B', 'Jazz', 'Blues', 'Country', 'Folk', 'Electronic', 'House',
   'Techno', 'Classical', 'Metal', 'Punk', 'Indie', 'Reggae', 'Latin', 'Soul & Funk', 'Gospel', 'World',
+  'EDM', 'DJ',
 ];
 
 export const MAX_ORGANIZER_GENRES = 3;
@@ -30,12 +31,19 @@ export interface CategoryInfo {
 
 export const CATEGORIES: CategoryInfo[] = [
   { id: 'concert', plural: 'Concerts', single: 'Concert', color: '#A63A08', bg: '#FCE9DE' },
-  { id: 'workout', plural: 'Workout classes', single: 'Workout', color: '#1558B0', bg: '#E1ECFA' },
-  { id: 'art', plural: 'Art openings', single: 'Art opening', color: '#7A2FB0', bg: '#F0E4F8' },
+  { id: 'fashion', plural: 'Fashion events', single: 'Fashion event', color: '#A3195B', bg: '#FCE4EF' },
+  { id: 'art', plural: 'Gallery openings', single: 'Gallery opening', color: '#7A2FB0', bg: '#F0E4F8' },
+  { id: 'sports', plural: 'Sporting events', single: 'Sporting event', color: '#0B6B73', bg: '#DDF2F3' },
+  { id: 'farmers_market', plural: 'Farmers markets', single: 'Farmers market', color: '#3F6B12', bg: '#E6F2D8' },
+  { id: 'art_event', plural: 'Art events', single: 'Art event', color: '#5B3FB8', bg: '#E9E5FA' },
+  { id: 'literature', plural: 'Literature', single: 'Literature', color: '#6B4A2B', bg: '#F3EADF' },
+  { id: 'automotive', plural: 'Automotive', single: 'Automotive', color: '#9C2A1E', bg: '#FAE3E0' },
+  { id: 'workout', plural: 'Fitness', single: 'Fitness', color: '#1558B0', bg: '#E1ECFA' },
+  { id: 'dance', plural: 'Dance', single: 'Dance', color: '#B3166F', bg: '#FBE2F1' },
   { id: 'community', plural: 'Community events', single: 'Community', color: '#1E6E3E', bg: '#DFF2E6' },
   { id: 'comedy', plural: 'Comedy', single: 'Comedy', color: '#8A5A00', bg: '#FBF0D4' },
-  { id: 'theater', plural: 'Theater & dance', single: 'Theater & dance', color: '#9B1C4B', bg: '#FBE3EC' },
-  { id: 'food', plural: 'Food & markets', single: 'Food & market', color: '#4F5B0F', bg: '#EEF1D6' },
+  { id: 'theater', plural: 'Theater', single: 'Theater', color: '#9B1C4B', bg: '#FBE3EC' },
+  { id: 'food', plural: 'Food & drink', single: 'Food & drink', color: '#4F5B0F', bg: '#EEF1D6' },
   { id: 'talk', plural: 'Talks & workshops', single: 'Talk & workshop', color: '#3D4A5C', bg: '#E5E9EF' },
 ];
 
