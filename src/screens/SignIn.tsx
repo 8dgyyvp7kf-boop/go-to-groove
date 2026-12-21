@@ -71,7 +71,7 @@ export default function SignIn() {
             <button type="button" className="link-btn" onClick={() => { setSent(false); setCode(''); }}>Use a different email</button>
           </form>
         )}
-        {error && <div role="alert" className="info" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
+        {error && <div role="alert" className="info" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>{error}</div>}
         <p className="small" style={{ lineHeight: 1.5 }}>
           By continuing you agree to the <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.
         </p>

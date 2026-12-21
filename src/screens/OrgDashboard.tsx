@@ -183,7 +183,7 @@ export default function OrgDashboard() {
                         </div>
                       )}
                       {e.recurrence && (
-                        <button type="button" className="btn" style={{ color: '#a3360b' }} onClick={() => endSeries(e)}>End the whole series</button>
+                        <button type="button" className="btn" style={{ color: 'var(--danger)' }} onClick={() => endSeries(e)}>End the whole series</button>
                       )}
                     </div>
                   )}

@@ -92,7 +92,7 @@ export default function LocationPicker({ onDone }: { onDone?: () => void }) {
           </div>
         </>
       )}
-      {error && <div role="alert" className="info" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
+      {error && <div role="alert" className="info" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>{error}</div>}
     </div>
   );
 }

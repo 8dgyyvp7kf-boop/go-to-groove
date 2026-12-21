@@ -18,7 +18,7 @@ export default defineConfig({
         short_name: 'Go to Groove',
         description: 'Every kind of event near you: concerts, classes, art openings and more, nearest first.',
         theme_color: '#16161a',
-        background_color: '#f6f5f1',
+        background_color: '#ececef',
         display: 'standalone',
         start_url: base,
         scope: base,

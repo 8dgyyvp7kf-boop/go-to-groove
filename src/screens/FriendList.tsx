@@ -108,7 +108,7 @@ export default function FriendList() {
             <button
               type="button"
               className="btn quiet"
-              style={{ fontSize: 14, color: '#a3360b' }}
+              style={{ fontSize: 14, color: 'var(--danger)' }}
               onClick={() => confirm(`Block ${friend.name}? They won't be able to send you requests or see your list.`) && store.blockPerson(friend.id).then(() => navigate('/friends'))}
             >
               Block

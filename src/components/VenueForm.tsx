@@ -81,7 +81,7 @@ export default function VenueForm({ onSaved, onCancel }: { onSaved: (v: Venue) =
         </ul>
       )}
       {!demo && !canSearchPlaces() && <span className="small">Address search needs the map key to be set up.</span>}
-      {error && <span role="alert" style={{ color: '#a3360b', fontSize: 14 }}>{error}</span>}
+      {error && <span role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{error}</span>}
       <div className="row" style={{ gap: 8 }}>
         {onCancel && <button type="button" className="btn" onClick={onCancel}>Cancel</button>}
         <button type="button" className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save venue'}</button>

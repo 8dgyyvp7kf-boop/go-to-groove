@@ -298,7 +298,7 @@ export default function OrgCreateEvent() {
           <h2><label htmlFor="desc">Description</label></h2>
           <textarea id="desc" className="field" rows={5} placeholder="Who's playing, what to expect, dress code" maxLength={5000} value={description} onChange={(e) => setDescription(e.target.value)} />
         </section>
-        {error && <div className="info" role="alert" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
+        {error && <div className="info" role="alert" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>{error}</div>}
       </main>
       <div className="footer">
         <button type="button" className="btn big" onClick={() => navigate('/org')}>Cancel</button>
