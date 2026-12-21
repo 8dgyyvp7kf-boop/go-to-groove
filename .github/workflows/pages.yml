@@ -31,7 +31,8 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
       - name: Build
-        run: npm run build
+        # GitHub Pages serves over HTTPS, so share links always use https.
+        run: VITE_SITE_URL="${VITE_SITE_URL/#http:\/\//https://}" npm run build
         env:
           # "/" on a custom domain, "/<repository>/" on github.io.
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
