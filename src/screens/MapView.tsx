@@ -6,6 +6,7 @@ import { formatShort, formatTime } from '../lib/dates';
 import { BottomNav } from '../components/ui';
 import { Chevron, ListIcon, Search, Sliders } from '../components/Icons';
 import { config } from '../lib/config';
+import { LA_CENTER } from '../data/losAngeles';
 
 const RealMap = lazy(() => import('../components/RealMap'));
 
@@ -22,7 +23,8 @@ export default function MapView() {
   const pins = results.filter((o, i) => results.findIndex((x) => x.venue.id === o.venue.id) === i);
   const sel = pins[Math.min(picked, pins.length - 1)];
   if (store.mode === 'live' && !store.state.location) return <Navigate to="/" replace />;
-  const real = store.mode === 'live' && Boolean(config.maptilerKey && store.state.location);
+  const center = store.state.location ?? LA_CENTER;
+  const real = Boolean(config.maptilerKey) && (store.mode === 'demo' || Boolean(store.state.location));
   const radius = 42; // % of the map's shorter side for the distance ring
   const pos = (dx: number, dy: number) => ({ left: `${50 + (dx / f.maxMiles) * radius}%`, top: `${50 - (dy / f.maxMiles) * radius}%` });
 
@@ -32,7 +34,7 @@ export default function MapView() {
       <div className="map">
         {real ? (
           <Suspense fallback={null}>
-            <RealMap center={store.state.location!} maxMiles={f.maxMiles} pins={pins} selected={Math.min(picked, pins.length - 1)} onPick={setPicked} />
+            <RealMap center={center} maxMiles={f.maxMiles} pins={pins} selected={Math.min(picked, pins.length - 1)} onPick={setPicked} />
           </Suspense>
         ) : (
         <>

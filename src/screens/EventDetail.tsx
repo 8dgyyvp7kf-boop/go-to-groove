@@ -265,7 +265,7 @@ export default function EventDetail() {
         )}
         {o.series.ticketUrl ? (
           <a className="btn primary big" style={{ flex: 1.4 }} href={o.series.ticketUrl} target="_blank" rel="noreferrer">
-            Get tickets
+            {o.series.free ? 'Event page' : 'Get tickets'}
           </a>
         ) : (
           <button type="button" className="btn primary big" style={{ flex: 1.4 }} disabled>

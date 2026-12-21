@@ -1,11 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../state/store';
 import LocationPicker from '../components/LocationPicker';
-import { Back } from '../components/Icons';
+import { Back, Pin } from '../components/Icons';
+import { LA_AREAS } from '../data/losAngeles';
 
 export default function ChangeLocation() {
   const navigate = useNavigate();
-  const { mode } = useStore();
+  const { mode, state, setLocation } = useStore();
+  const current = state.location?.label ?? LA_AREAS[0].label;
   return (
     <div className="screen">
       <main className="scroll">
@@ -13,7 +15,28 @@ export default function ChangeLocation() {
           <Back />
         </button>
         {mode === 'demo' ? (
-          <p className="muted">Sample events are placed around you wherever you are. Real locations work once the app is connected to its database.</p>
+          <div className="stack" style={{ gap: 12 }}>
+            <h2 style={{ fontSize: 22 }}>Search from</h2>
+            <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>This preview shows real events in Los Angeles. Pick the area you want them measured from.</p>
+            <ul className="stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 6 }} aria-label="Areas">
+              {LA_AREAS.map((a) => (
+                <li key={a.label}>
+                  <button
+                    type="button"
+                    className={`btn ${a.label === current ? 'primary' : 'quiet'}`}
+                    style={{ width: '100%', justifyContent: 'flex-start' }}
+                    aria-pressed={a.label === current}
+                    onClick={() => {
+                      setLocation(a);
+                      navigate('/');
+                    }}
+                  >
+                    <Pin size={16} /> {a.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : (
           <LocationPicker onDone={() => navigate('/')} />
         )}

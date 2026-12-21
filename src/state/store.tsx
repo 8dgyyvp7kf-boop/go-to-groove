@@ -1,6 +1,6 @@
 // The app's state. Two modes:
 // - live: a database is configured (see src/lib/config.ts). Real events near the person's location, real accounts.
-// - demo: no database. Sample events placed around the person, friends and organizer made up.
+// - demo: no database. Real Los Angeles listings (src/data/losAngeles.ts); friends and organizer made up.
 // Screens use the same store either way.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Category, DateStr, EventSeries, Friend, FriendRequest, Occurrence, Organizer, Place, Plan, Reminder, Venue } from '../types';
@@ -10,7 +10,8 @@ import { relativeMiles } from '../lib/geo';
 import { isLive } from '../lib/config';
 import { supabase } from '../lib/supabase';
 import * as remote from '../data/remote';
-import { SAMPLE_ORGANIZER, SAMPLE_REQUEST, sampleEvents, sampleFriends, VENUES } from '../data/sample';
+import { SAMPLE_ORGANIZER, SAMPLE_REQUEST, sampleFriends } from '../data/sample';
+import { LA_CENTER, LA_EVENTS, LA_VENUES } from '../data/losAngeles';
 
 export interface Filters {
   /** The days the person wants events on. Empty means the next 7 days. */
@@ -32,7 +33,7 @@ export interface State {
   myGenres: string[];
   myTypes: Category[];
   filters: Filters;
-  /** Where the person searches from. Live mode only; sample events are placed around wherever they are. */
+  /** Where the person searches from. In demo mode, one of the Los Angeles areas (Downtown LA when unset). */
   location: Place | null;
   plans: Record<string, Plan>;
   reminders: Record<string, Reminder>;
@@ -48,7 +49,7 @@ export interface State {
   seededOn: DateStr;
 }
 
-const STORAGE_KEY = isLive ? 'go-to-groove/live/v1' : 'go-to-groove/v1';
+const STORAGE_KEY = isLive ? 'go-to-groove/live/v1' : 'go-to-groove/v2';
 /** How far around the person live listings are loaded. Filters narrow it further. */
 const LOAD_MILES = 50;
 const LOAD_DAYS = 90;
@@ -132,6 +133,8 @@ export interface Store {
   myVenues: Venue[];
   myEvents: EventSeries[];
   becomeOrganizer: (o: { name: string; role: string; website?: string; verificationMethod: string; verificationNote?: string }) => Promise<void>;
+  /** Takes over listings added for an organizer before they joined, with the code from their invitation link. */
+  claimOrganizer: (code: string) => Promise<Organizer>;
   addVenue: (v: { name: string; type: string; address: string; lat: number; lng: number }) => Promise<Venue>;
   saveEvent: (s: EventSeries, isNew: boolean) => Promise<EventSeries>;
   saveEvents: (list: EventSeries[]) => Promise<number>;
@@ -355,15 +358,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const events = useMemo(() => {
     if (isLive) return [...remoteEvents.values()];
-    const samples = sampleEvents().map((e) => ({ ...e, ...(state.sampleChanges[e.id] ?? {}) }));
+    const samples = LA_EVENTS.map((e) => ({ ...e, ...(state.sampleChanges[e.id] ?? {}) }));
     return [...samples, ...state.createdEvents.map((e) => ({ ...e, ...(state.sampleChanges[e.id] ?? {}) }))];
   }, [remoteEvents, state.sampleChanges, state.createdEvents]);
 
   const eventIndex = useMemo(() => new Map(events.map((e) => [e.id, e])), [events]);
 
   const venues = useMemo(() => {
-    if (!isLive) return new Map([...VENUES, ...state.createdVenues].map((v) => [v.id, v]));
     const out = new Map<string, Venue>();
+    if (!isLive) {
+      // The website preview: real Los Angeles venues, measured from the chosen area (Downtown LA at first).
+      const from = loc ?? LA_CENTER;
+      for (const v of LA_VENUES) out.set(v.id, { ...v, ...relativeMiles(from, v) });
+      for (const v of state.createdVenues) out.set(v.id, v);
+      return out;
+    }
     for (const v of remoteVenues.values()) {
       const rel = loc && v.lat !== undefined && v.lng !== undefined ? relativeMiles(loc, { lat: v.lat, lng: v.lng }) : { dx: 0, dy: 0 };
       out.set(v.id, { ...v, ...rel });
@@ -479,6 +488,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setOrganizer(created);
     },
     [userId],
+  );
+
+  const claimOrganizer = useCallback<Store['claimOrganizer']>(
+    async (code) => {
+      if (!isLive || !userId) throw new Error('Claim links work once the app is connected to its database.');
+      const o = await remote.claimOrganizer(code, userId);
+      setOrganizer(o);
+      merge(await remote.organizerListings(o.id));
+      return o;
+    },
+    [userId, merge],
   );
 
   const addVenue = useCallback<Store['addVenue']>(
@@ -617,6 +637,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     myVenues,
     myEvents,
     becomeOrganizer,
+    claimOrganizer,
     addVenue,
     saveEvent,
     saveEvents,

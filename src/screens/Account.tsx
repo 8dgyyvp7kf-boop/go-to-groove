@@ -67,7 +67,7 @@ export default function Account() {
 
       {store.mode === 'demo' && (
         <div className="info">
-          You're trying Go to Groove with sample events, friends and venues. Accounts work once the app is connected to its database.
+          You're trying a preview of Go to Groove: real Los Angeles events, with made-up friends. Accounts work once the app is connected to its database.
         </div>
       )}
 

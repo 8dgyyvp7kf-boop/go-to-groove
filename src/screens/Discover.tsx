@@ -35,7 +35,7 @@ export default function Discover() {
           <Pin size={20} />
           <div className="stack" style={{ gap: 0 }}>
             <span className="small">Near you</span>
-            <span style={{ fontSize: 15, fontWeight: 600 }}>{live ? (state.location?.label ?? 'Set your location') : 'Sample events'}</span>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>{live ? (state.location?.label ?? 'Set your location') : (state.location?.label ?? 'Downtown Los Angeles')}</span>
           </div>
         </Link>
         <div className="row" style={{ gap: 8 }}>

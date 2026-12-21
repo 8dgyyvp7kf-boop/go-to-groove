@@ -368,6 +368,28 @@ export async function createOrganizer(
   return toOrganizer(row);
 }
 
+export interface ClaimPreview {
+  organizerId: string;
+  name: string;
+  events: number;
+  claimed: boolean;
+}
+
+/** Whose listings a claim link is for. Null when the code is not valid. */
+export async function claimPreview(code: string): Promise<ClaimPreview | null> {
+  const rows = check(await db().rpc('claim_preview', { p_code: code })) as { organizer_id: string; name: string; events: number; claimed: boolean }[];
+  const r = rows[0];
+  return r ? { organizerId: r.organizer_id, name: r.name, events: r.events, claimed: r.claimed } : null;
+}
+
+/** Takes over listings added for an organizer before they joined. */
+export async function claimOrganizer(code: string, userId: string): Promise<Organizer> {
+  check(await db().rpc('claim_organizer', { p_code: code }));
+  const o = await myOrganizer(userId);
+  if (!o) throw new Error('Claimed, but the organizer could not be loaded. Try again.');
+  return o;
+}
+
 export async function organizerListings(organizerId: string): Promise<Listings> {
   const venues = (check(await db().from('venues').select('*').eq('organizer_id', organizerId)) as VenueRow[]).map(toVenue);
   const rows = check(await db().from('events').select('*, venue:venues(*)').eq('organizer_id', organizerId)) as (EventRow & { venue: VenueRow })[];

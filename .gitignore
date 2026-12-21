@@ -8,3 +8,6 @@ dist
 .env.*
 !.env.example
 go-to-groove-code.zip
+
+# Claim codes are secret
+outreach/private/

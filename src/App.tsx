@@ -12,6 +12,7 @@ import Saved from './screens/Saved';
 import SignIn from './screens/SignIn';
 import Account from './screens/Account';
 import AddFriend from './screens/AddFriend';
+import Claim from './screens/Claim';
 import ChangeLocation from './screens/ChangeLocation';
 import { Privacy, Terms } from './screens/Legal';
 
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="/friends" element={<Friends />} />
             <Route path="/friends/:id" element={<FriendList />} />
             <Route path="/add/:handle" element={<AddFriend />} />
+            <Route path="/claim/:code" element={<Claim />} />
             <Route path="/signin" element={<SignIn />} />
             <Route path="/account" element={<Account />} />
             <Route path="/location" element={<ChangeLocation />} />

@@ -92,6 +92,52 @@ select delete_my_account();
 reset role;
 select pg_temp.check((select count(*) from events) = 0 and (select count(*) from plans) = 0, 'deleting an account removes its data');
 
+-- Listings added for an organizer before they join, claimed with a private link.
+insert into organizers (id, name, role) values ('10000000-0000-0000-0000-0000000000c1', 'Unclaimed Hall', 'Venue');
+insert into venues (id, organizer_id, name, type, lat, lng, source, external_id)
+  values ('20000000-0000-0000-0000-0000000000c1', '10000000-0000-0000-0000-0000000000c1', 'Unclaimed Hall', 'Concert hall', 34.05, -118.24, 'web', 'unclaimed-hall');
+insert into events (organizer_id, venue_id, title, category, start_date, start_time, source, external_id)
+  values ('10000000-0000-0000-0000-0000000000c1', '20000000-0000-0000-0000-0000000000c1', 'Real Show', 'concert', '2027-01-10', '20:00', 'web', 'real-show');
+insert into organizer_claims (organizer_id, code) values ('10000000-0000-0000-0000-0000000000c1', 'secret-claim-code-123');
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select pg_temp.check((select name from claim_preview('secret-claim-code-123')) = 'Unclaimed Hall', 'claim page shows whose listings');
+select pg_temp.check((select count(*) from claim_preview('wrong-code-wrong-code')) = 0, 'wrong code shows nothing');
+do $$ begin
+  perform * from organizer_claims;
+  raise exception 'FAILED: anon read claim codes';
+exception when insufficient_privilege then raise notice 'ok: claim codes are private';
+end $$;
+do $$ begin
+  perform claim_organizer('secret-claim-code-123');
+  raise exception 'FAILED: anon claimed';
+exception when insufficient_privilege then raise notice 'ok: must sign in to claim';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+do $$ begin
+  perform * from organizer_claims;
+  raise exception 'FAILED: member read claim codes';
+exception when insufficient_privilege then raise notice 'ok: members cannot read claim codes';
+end $$;
+-- Nobody can edit an unclaimed organizer's events
+update events set title = 'Hijacked' where external_id = 'real-show';
+select pg_temp.check((select title from events where external_id = 'real-show') = 'Real Show', 'unclaimed listings cannot be edited');
+select pg_temp.check(claim_organizer('secret-claim-code-123') = '10000000-0000-0000-0000-0000000000c1', 'B claims with the link');
+select pg_temp.check((select owner = auth.uid() and verified from organizers where id = '10000000-0000-0000-0000-0000000000c1'), 'B owns and is verified');
+update events set title = 'Real Show (updated)' where external_id = 'real-show';
+select pg_temp.check((select title from events where external_id = 'real-show') = 'Real Show (updated)', 'B can edit claimed listings');
+update venues set name = 'Claimed Hall' where id = '20000000-0000-0000-0000-0000000000c1';
+select pg_temp.check((select name from venues where id = '20000000-0000-0000-0000-0000000000c1') = 'Claimed Hall', 'B can edit claimed venue');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+do $$ begin
+  perform claim_organizer('secret-claim-code-123');
+  raise exception 'FAILED: link used twice';
+exception when no_data_found then raise notice 'ok: a link works once';
+end $$;
+reset role;
+
 -- Signed-out visitors can search live events but cannot delete accounts.
 set role anon;
 select pg_temp.check((select count(*) from events_near(40.0, -75.0, 5, '2026-12-19', '2026-12-31')) = 0, 'anon search works');

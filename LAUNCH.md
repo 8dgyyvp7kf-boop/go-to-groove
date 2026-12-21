@@ -125,3 +125,7 @@ You need:
 - **Automatic organizer verification** (sending codes by email or phone). For now the team checks by hand, as above.
 - **Sports and film listings.** These aren't app categories yet, so Ticketmaster imports skip them.
 - **Finding friends from contacts.** Friends are added by username or invite link.
+
+## Los Angeles launch listings
+
+The website preview already shows real LA events. To put them in the live database and invite their organizers to claim them, follow [outreach/README.md](outreach/README.md). Claim links only work on the live app, not on the free GitHub Pages preview.
