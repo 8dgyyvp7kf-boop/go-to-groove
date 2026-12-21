@@ -30,14 +30,14 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          # Served at https://<owner>.github.io/<repository>/. With your own domain, set this to /.
-          BASE_PATH: /${{ github.event.repository.name }}/
+          # Served at the root of the custom domain (gotogroove.com). Without a custom domain, use /${{ github.event.repository.name }}/.
+          BASE_PATH: /
           # Optional: add these under Settings → Secrets and variables → Actions → Variables
           # to switch from sample events to the real database and map.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_MAPTILER_KEY: ${{ vars.VITE_MAPTILER_KEY }}
-          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://gotogroove.com' }}
           VITE_COMPANY_NAME: ${{ vars.VITE_COMPANY_NAME }}
           VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
       # GitHub Pages shows 404.html for addresses it doesn't know, so links straight to a screen still open the app.

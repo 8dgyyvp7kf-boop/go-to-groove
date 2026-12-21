@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../state/store';
 import { canSearchPlaces, currentPosition, placeName, searchPlaces, type Found } from '../lib/location';
 import { Pin, Search } from './Icons';
+import { LA_AREAS } from '../data/losAngeles';
 
 /** Sets where the person searches from: their device location, or a place they search for. */
 export default function LocationPicker({ onDone }: { onDone?: () => void }) {
@@ -69,6 +70,26 @@ export default function LocationPicker({ onDone }: { onDone?: () => void }) {
               ))}
             </ul>
           )}
+        </>
+      )}
+      {!canSearchPlaces() && (
+        <>
+          <span className="small" style={{ textAlign: 'center' }}>or pick an area</span>
+          <div className="chips" style={{ flexWrap: 'wrap' }}>
+            {LA_AREAS.map((a) => (
+              <button
+                key={a.label}
+                type="button"
+                className="chip"
+                onClick={() => {
+                  setLocation(a);
+                  onDone?.();
+                }}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
         </>
       )}
       {error && <div role="alert" className="info" style={{ background: '#FCE9DE', color: '#7a2a06' }}>{error}</div>}
