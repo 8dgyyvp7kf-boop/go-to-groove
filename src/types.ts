@@ -18,7 +18,19 @@ export type Category =
   | 'farmers_market'
   | 'literature'
   | 'automotive'
-  | 'dance';
+  | 'dance'
+  | 'dance_class'
+  | 'cooking_class'
+  | 'singles'
+  | 'yoga'
+  | 'pilates'
+  | 'group_run'
+  | 'mental_wellness'
+  | 'wellness'
+  | 'sound_bath'
+  | 'poetry'
+  | 'karaoke'
+  | 'happy_hour';
 
 export type Plan = 'going' | 'interested';
 export type Reminder = 'off' | '1d' | '3h' | '1h';
