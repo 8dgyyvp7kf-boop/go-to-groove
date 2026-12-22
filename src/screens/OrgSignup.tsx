@@ -64,7 +64,7 @@ export default function OrgSignup() {
           </div>
           <div className="progress" style={{ fontSize: 11, fontWeight: 600 }}>
             {['About you', 'Your details', 'Verify'].map((l, i) => (
-              <b key={l} style={{ fontWeight: 600, color: i < step ? 'var(--ink)' : 'var(--faint)' }}>{l}</b>
+              <b key={l} style={{ fontWeight: 600, color: i < step ? 'var(--accent)' : 'var(--faint)' }}>{l}</b>
             ))}
           </div>
         </div>
