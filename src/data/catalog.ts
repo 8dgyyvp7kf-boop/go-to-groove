@@ -16,6 +16,7 @@ export const MAX_ORGANIZER_GENRES = 3;
 export const VENUE_TYPES = [
   'Concert hall', 'Club', 'Bar & lounge', 'Gallery', 'Museum', 'Theater', 'Outdoor & park',
   'Fitness studio', 'Community center', 'Café', 'Arena & stadium', 'Library',
+  'Rooftop bar', 'Pool bar', 'Hiking trail', 'Public beach', 'Parking lot', 'Retail store', 'Private residence',
 ];
 
 export interface CategoryInfo {

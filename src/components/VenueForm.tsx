@@ -57,6 +57,11 @@ export default function VenueForm({ onSaved, onCancel }: { onSaved: (v: Venue) =
           {VENUE_TYPES.map((t) => <option key={t}>{t}</option>)}
         </select>
       </label>
+      {type === 'Private residence' && (
+        <div className="info" role="note">
+          The address is shown to everyone on your event page and map. Only list a home you're comfortable sharing publicly, or use a nearby meeting point.
+        </div>
+      )}
       <label className="lbl">
         Address
         <input
