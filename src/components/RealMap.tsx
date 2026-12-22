@@ -1,10 +1,14 @@
-// A street map with one numbered pin per venue. Uses MapLibre with MapTiler's map tiles.
+// A street map with one numbered pin per venue. Uses MapLibre with free OpenFreeMap tiles (or MapTiler's, if a key is set).
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// The map draws streets in a background helper file; tell MapLibre where the build put it.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { config } from '../lib/config';
 import { categoryInfo } from '../data/catalog';
 import type { Occurrence, Place } from '../types';
+
+maplibregl.setWorkerUrl(workerUrl);
 
 interface Props {
   center: Place;
@@ -26,7 +30,10 @@ export default function RealMap({ center, maxMiles, pins, selected, onPick }: Pr
     if (!box.current) return;
     const m = new maplibregl.Map({
       container: box.current,
-      style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${encodeURIComponent(config.maptilerKey)}`,
+      // MapTiler when a key is set; otherwise OpenFreeMap: free street maps from OpenStreetMap data, no key or usage fees.
+      style: config.maptilerKey
+        ? `https://api.maptiler.com/maps/streets-v2/style.json?key=${encodeURIComponent(config.maptilerKey)}`
+        : 'https://tiles.openfreemap.org/styles/liberty',
       center: [center.lng, center.lat],
       zoom: 12,
       attributionControl: { compact: true },

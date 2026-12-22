@@ -181,14 +181,24 @@ export async function eventsNear(lat: number, lng: number, miles: number, from: 
   ) as { event: EventRow; venue: VenueRow }[];
   const venues = new Map<string, Venue>();
   for (const r of rows ?? []) venues.set(r.venue.id, toVenue(r.venue));
-  return { events: (rows ?? []).map((r) => toSeries(r.event)), venues: [...venues.values()] };
+  return { events: await withOrganizerNames((rows ?? []).map((r) => toSeries(r.event))), venues: [...venues.values()] };
+}
+
+/** Adds who listed each event, so people can search by a venue's, artist's or promoter's name. */
+async function withOrganizerNames(events: EventSeries[]): Promise<EventSeries[]> {
+  const ids = [...new Set(events.map((e) => e.organizerId).filter((id) => !id.startsWith('import:')))];
+  if (!ids.length) return events;
+  const res = await db().from('organizers').select('id, name').in('id', ids);
+  if (res.error) return events; // Names only help search; listings still show without them.
+  const names = new Map((res.data as { id: string; name: string }[]).map((o) => [o.id, o.name]));
+  return events.map((e) => (names.has(e.organizerId) ? { ...e, organizerName: names.get(e.organizerId) } : e));
 }
 
 /** Particular listings, for saved events and friends' plans outside the search area. */
 export async function eventsById(ids: string[]): Promise<Listings> {
   if (!ids.length) return { events: [], venues: [] };
   const rows = check(await db().from('events').select('*, venue:venues(*)').in('id', ids)) as (EventRow & { venue: VenueRow })[];
-  return { events: rows.map(toSeries), venues: rows.map((r) => toVenue(r.venue)) };
+  return { events: await withOrganizerNames(rows.map(toSeries)), venues: rows.map((r) => toVenue(r.venue)) };
 }
 
 /** Asks the server to refresh imported listings around a point. Failures are quiet: organizer listings still show. */

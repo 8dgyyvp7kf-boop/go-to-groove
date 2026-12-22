@@ -5,7 +5,6 @@ import { categoryInfo } from '../data/catalog';
 import { formatShort, formatTime } from '../lib/dates';
 import { BottomNav } from '../components/ui';
 import { Chevron, ListIcon, Search, Sliders } from '../components/Icons';
-import { config } from '../lib/config';
 import { LA_CENTER } from '../data/losAngeles';
 
 const RealMap = lazy(() => import('../components/RealMap'));
@@ -24,7 +23,7 @@ export default function MapView() {
   const sel = pins[Math.min(picked, pins.length - 1)];
   if (store.mode === 'live' && !store.state.location) return <Navigate to="/" replace />;
   const center = store.state.location ?? LA_CENTER;
-  const real = Boolean(config.maptilerKey) && (store.mode === 'demo' || Boolean(store.state.location));
+  const real = store.mode === 'demo' || Boolean(store.state.location);
   const radius = 42; // % of the map's shorter side for the distance ring
   const pos = (dx: number, dy: number) => ({ left: `${50 + (dx / f.maxMiles) * radius}%`, top: `${50 - (dy / f.maxMiles) * radius}%` });
 

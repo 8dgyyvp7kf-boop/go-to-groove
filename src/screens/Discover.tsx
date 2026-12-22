@@ -64,7 +64,7 @@ export default function Discover() {
       <label className="search">
         <Search size={18} />
         <span className="sr">Search</span>
-        <input type="search" placeholder="Search events, venues, genres" value={f.query} onChange={(e) => setFilters({ query: e.target.value })} />
+        <input type="search" placeholder="Search events, venues, artists, promoters" value={f.query} onChange={(e) => setFilters({ query: e.target.value })} />
       </label>
       <div className="stack" style={{ gap: 8 }}>
         <div className="between">

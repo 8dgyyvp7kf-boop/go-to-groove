@@ -12,7 +12,9 @@ import { blobToDataUrl, imageProblem, shrinkImage } from '../lib/image';
 import { supabase } from '../lib/supabase';
 import * as remote from '../data/remote';
 import { SAMPLE_ORGANIZER, SAMPLE_REQUEST, sampleFriends } from '../data/sample';
-import { LA_CENTER, LA_EVENTS, LA_VENUES } from '../data/losAngeles';
+import { LA_CENTER, LA_EVENTS, LA_ORGANIZERS, LA_VENUES } from '../data/losAngeles';
+
+const LA_ORGANIZER_NAMES = new Map(LA_ORGANIZERS.map((o) => [o.id, o.name]));
 
 export interface Filters {
   /** The days the person wants events on. Empty means the next 7 days. */
@@ -367,7 +369,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const events = useMemo(() => {
     if (isLive) return [...remoteEvents.values()];
-    const samples = LA_EVENTS.map((e) => ({ ...e, ...(state.sampleChanges[e.id] ?? {}) }));
+    const samples = LA_EVENTS.map((e) => ({ ...e, organizerName: LA_ORGANIZER_NAMES.get(e.organizerId), ...(state.sampleChanges[e.id] ?? {}) }));
     return [...samples, ...state.createdEvents.map((e) => ({ ...e, ...(state.sampleChanges[e.id] ?? {}) }))];
   }, [remoteEvents, state.sampleChanges, state.createdEvents]);
 
@@ -739,7 +741,7 @@ export function search(store: Store): Occurrence[] {
     .filter(
       (o) =>
         !q ||
-        [o.series.title, o.venue.name, o.venue.type, ...o.series.genres, ...(o.series.venueTags ?? [])].some((s) => s.toLowerCase().includes(q)),
+        [o.series.title, o.venue.name, o.venue.type, o.series.organizerName ?? '', ...o.series.genres, ...(o.series.venueTags ?? [])].some((s) => s.toLowerCase().includes(q)),
     )
     .sort((a, b) => a.miles - b.miles || a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime));
 }

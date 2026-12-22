@@ -109,6 +109,8 @@ export interface EventSeries {
   ticketUrl?: string;
   description: string;
   organizerId: string;
+  /** Name of the venue, artist or promoter who listed it, for search. */
+  organizerName?: string;
   status: 'live' | 'draft' | 'imported';
   /** 'organizer', or where an imported listing came from, such as 'ticketmaster'. */
   source?: string;
