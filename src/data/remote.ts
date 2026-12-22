@@ -2,6 +2,7 @@
 // so screens never see database column names.
 import { db } from '../lib/supabase';
 import { lastDate } from '../lib/recurrence';
+import { MAX_EVENT_TAGS } from './catalog';
 import type { Category, DateStr, EventSeries, Friend, FriendRequest, Organizer, Plan, Recurrence, Reminder, Venue } from '../types';
 
 export interface VenueRow {
@@ -21,6 +22,8 @@ export interface EventRow {
   title: string;
   category: Category;
   genres: string[];
+  extra_types: Category[] | null;
+  venue_tags: string[] | null;
   start_date: DateStr;
   start_time: string;
   end_time: string | null;
@@ -79,6 +82,8 @@ export function toSeries(r: EventRow): EventSeries {
     title: r.title,
     category: r.category,
     genres: r.genres ?? [],
+    extraTypes: r.extra_types?.length ? r.extra_types : undefined,
+    venueTags: r.venue_tags?.length ? r.venue_tags : undefined,
     venueId: r.venue_id,
     start: r.start_date,
     startTime: r.start_time,
@@ -98,6 +103,14 @@ export function toSeries(r: EventRow): EventSeries {
   };
 }
 
+/** Music, event-type and venue tags, at most MAX_EVENT_TAGS in all (music first). */
+export function limitTags(s: Pick<EventSeries, 'genres' | 'extraTypes' | 'venueTags'>) {
+  const genres = s.genres.slice(0, MAX_EVENT_TAGS);
+  const extra_types = (s.extraTypes ?? []).slice(0, MAX_EVENT_TAGS - genres.length);
+  const venue_tags = (s.venueTags ?? []).slice(0, MAX_EVENT_TAGS - genres.length - extra_types.length);
+  return { genres, extra_types, venue_tags };
+}
+
 /** The columns an organizer can write. */
 export function fromSeries(s: EventSeries, organizerId: string) {
   return {
@@ -105,7 +118,7 @@ export function fromSeries(s: EventSeries, organizerId: string) {
     venue_id: s.venueId,
     title: s.title,
     category: s.category,
-    genres: s.genres.slice(0, 3),
+    ...limitTags(s),
     start_date: s.start,
     start_time: s.startTime,
     end_time: s.endTime || null,

@@ -11,7 +11,10 @@ export const GENRES = [
   'EDM', 'DJ',
 ];
 
-export const MAX_ORGANIZER_GENRES = 3;
+/** An event can carry this many tags in all, across music genres, extra event types and venue types. */
+export const MAX_EVENT_TAGS = 3;
+/** Kept for older code: music genres count toward the same limit. */
+export const MAX_ORGANIZER_GENRES = MAX_EVENT_TAGS;
 
 export const VENUE_TYPES = [
   'Concert hall', 'Club', 'Dance club', 'Bar & lounge', 'Cocktail bar', 'Gallery', 'Museum', 'Theater', 'Outdoor & park',
@@ -64,3 +67,6 @@ export const categoryInfo = (id: Category): CategoryInfo => CATEGORIES.find((c) 
 
 /** The four quick chips on Discover, after "All". */
 export const DISCOVER_CHIPS: Category[] = ['concert', 'workout', 'art', 'community'];
+
+/** Event types shown under "Art" when tagging an event; the rest are under "Event type". */
+export const ART_CATEGORIES: Category[] = ['art', 'art_event', 'fashion', 'theater', 'dance', 'literature', 'poetry'];

@@ -731,14 +731,15 @@ export function search(store: Store): Occurrence[] {
     .occurrencesBetween(days[0], days[days.length - 1])
     .filter((o) => !f.days.length || daySet.has(o.date))
     .filter((o) => o.miles <= f.maxMiles)
-    .filter((o) => !f.categories.length || f.categories.includes(o.series.category))
-    .filter((o) => !f.genres.length || o.series.category !== 'concert' || o.series.genres.some((g) => f.genres.includes(g)))
-    .filter((o) => !f.venueTypes.length || f.venueTypes.includes(o.venue.type))
+    .filter((o) => !f.categories.length || [o.series.category, ...(o.series.extraTypes ?? [])].some((c) => f.categories.includes(c)))
+    // Events without music genres only drop out of a genre filter when they're concerts.
+    .filter((o) => !f.genres.length || (o.series.category !== 'concert' && !o.series.genres.length) || o.series.genres.some((g) => f.genres.includes(g)))
+    .filter((o) => !f.venueTypes.length || [o.venue.type, ...(o.series.venueTags ?? [])].some((v) => f.venueTypes.includes(v)))
     .filter((o) => !f.times.length || f.times.includes(timeOfDay(o.series.startTime)))
     .filter(
       (o) =>
         !q ||
-        [o.series.title, o.venue.name, o.venue.type, ...o.series.genres].some((s) => s.toLowerCase().includes(q)),
+        [o.series.title, o.venue.name, o.venue.type, ...o.series.genres, ...(o.series.venueTags ?? [])].some((s) => s.toLowerCase().includes(q)),
     )
     .sort((a, b) => a.miles - b.miles || a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime));
 }

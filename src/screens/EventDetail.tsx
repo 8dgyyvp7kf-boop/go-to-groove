@@ -98,7 +98,7 @@ export default function EventDetail() {
         <div className="stack" style={{ gap: 8 }}>
           <div className="chips" style={{ gap: 6 }}>
             <span className="tag" style={{ color: cat.color, background: cat.bg, fontSize: 12 }}>{cat.single}</span>
-            {o.series.genres.map((g) => (
+            {[...o.series.genres, ...(o.series.extraTypes ?? []).map((c) => categoryInfo(c).single), ...(o.series.venueTags ?? [])].map((g) => (
               <span key={g} className="tag" style={{ background: 'var(--line-2)', fontSize: 12 }}>{g}</span>
             ))}
             <span className="tag" style={{ background: 'var(--line-2)', fontSize: 12 }}>{o.venue.type}</span>

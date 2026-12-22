@@ -40,6 +40,19 @@ exception when insufficient_privilege then raise notice 'ok: cannot upload outsi
 end $$;
 update events set image_url = 'https://example.supabase.co/storage/v1/object/public/event-images/10000000-0000-0000-0000-000000000001/poster.jpg' where title = 'Blues Jam';
 select pg_temp.check((select count(*) from storage.objects) = 1, 'organizer uploads an event image');
+-- Tags: at most 3 in all across music, event types and venue types.
+update events set genres = '{Blues}', extra_types = '{happy_hour}', venue_tags = '{Rooftop bar}' where title = 'Blues Jam';
+select pg_temp.check((select cardinality(extra_types) from events where title = 'Blues Jam') = 1, 'events take up to 3 tags');
+do $$ begin
+  update events set venue_tags = '{Rooftop bar,Pool bar}' where title = 'Blues Jam';
+  raise exception 'FAILED: a 4th tag was accepted';
+exception when check_violation then raise notice 'ok: a 4th tag is refused';
+end $$;
+do $$ begin
+  update events set extra_types = '{not_a_type}', genres = '{}', venue_tags = '{}' where title = 'Blues Jam';
+  raise exception 'FAILED: unknown event type accepted';
+exception when check_violation then raise notice 'ok: unknown event types are refused';
+end $$;
 -- Profile pictures: A can upload their own picture and their organizer's logo, nobody else's.
 insert into storage.objects (bucket_id, name) values ('profile-pictures', 'people/00000000-0000-0000-0000-00000000000a/me.jpg');
 insert into storage.objects (bucket_id, name) values ('profile-pictures', 'organizers/10000000-0000-0000-0000-000000000001/logo.jpg');

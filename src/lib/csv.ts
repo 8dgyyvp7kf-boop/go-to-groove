@@ -140,7 +140,7 @@ export function rowsToEvents(rows: string[][], venues: Venue[], organizerId: str
       id: `csv-${line}`,
       title,
       category,
-      genres: category === 'concert' ? genres : [],
+      genres,
       venueId: venue!.id,
       start: date!,
       startTime: start!,

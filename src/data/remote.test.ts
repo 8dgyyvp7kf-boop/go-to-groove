@@ -4,7 +4,7 @@ import { fromSeries, initialsOf, toSeries, type EventRow } from './remote';
 import { lastDate } from '../lib/recurrence';
 
 const row: EventRow = {
-  id: 'e1', organizer_id: 'o1', venue_id: 'v1', title: 'Jam', category: 'concert', genres: ['Jazz'],
+  id: 'e1', organizer_id: 'o1', venue_id: 'v1', title: 'Jam', category: 'concert', genres: ['Jazz'], extra_types: ['happy_hour'], venue_tags: ['Rooftop bar'],
   start_date: '2027-01-07', start_time: '20:00', end_time: null,
   recurrence: { freq: 'weekly', interval: 1, weekdays: [3], ends: { kind: 'count', count: 3 } },
   extra_dates: [], cancelled_dates: ['2027-01-14'], free: false, price: '$5', ages: '21+',
@@ -23,9 +23,10 @@ describe('database rows', () => {
     expect(toSeries({ ...row, organizer_id: null, source: 'ticketmaster' }).organizerId).toBe('import:ticketmaster');
   });
 
-  it('drops the price of free events and caps genres at 3', () => {
+  it('drops the price of free events and caps tags at 3 in all, music first', () => {
     const s = { ...toSeries(row), free: true, genres: ['a', 'b', 'c', 'd'] };
-    expect(fromSeries(s, 'o1')).toMatchObject({ price: null, genres: ['a', 'b', 'c'] });
+    expect(fromSeries(s, 'o1')).toMatchObject({ price: null, genres: ['a', 'b', 'c'], extra_types: [], venue_tags: [] });
+    expect(fromSeries(toSeries(row), 'o1')).toMatchObject({ genres: ['Jazz'], extra_types: ['happy_hour'], venue_tags: ['Rooftop bar'] });
   });
 
   it('makes initials', () => {

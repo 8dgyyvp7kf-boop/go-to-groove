@@ -5,13 +5,14 @@ import { categoryInfo } from '../data/catalog';
 import { formatShort, formatTime } from '../lib/dates';
 import { Bookmark, Compass, MapIcon, People } from './Icons';
 
-export function Chip(props: { on: boolean; onClick: () => void; children: ReactNode; label?: string; role?: 'radio' }) {
-  const { on, onClick, children, label, role } = props;
+export function Chip(props: { on: boolean; onClick: () => void; children: ReactNode; label?: string; role?: 'radio'; disabled?: boolean }) {
+  const { on, onClick, children, label, role, disabled } = props;
   return (
     <button
       type="button"
       className={`chip${on ? ' on' : ''}`}
       onClick={onClick}
+      disabled={disabled}
       aria-label={label}
       {...(role ? { role, 'aria-checked': on } : { 'aria-pressed': on })}
     >

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../state/store';
-import { CATEGORIES, GENRES, MAX_ORGANIZER_GENRES } from '../data/catalog';
+import { ART_CATEGORIES, CATEGORIES, GENRES, MAX_EVENT_TAGS, VENUE_TYPES, categoryInfo } from '../data/catalog';
 import VenueForm from '../components/VenueForm';
 import ImagePicker from '../components/ImagePicker';
 import { addDays, formatMonthDay, today, weekday, WEEKDAY_LONG } from '../lib/dates';
 import { describeRecurrence } from '../lib/recurrence';
-import { Chip, MultiChips, Segmented } from '../components/ui';
+import { Chip, Segmented } from '../components/ui';
 import { roleLabel } from '../components/HostedBy';
 import { Close, Repeat } from '../components/Icons';
 import type { Category, EventSeries, Freq, Recurrence } from '../types';
@@ -33,6 +33,14 @@ export default function OrgCreateEvent() {
   const [title, setTitle] = useState(ex?.title ?? '');
   const [category, setCategory] = useState<Category>(ex?.category ?? 'concert');
   const [genres, setGenres] = useState<string[]>(ex?.genres ?? []);
+  const [extraTypes, setExtraTypes] = useState<Category[]>(ex?.extraTypes ?? []);
+  const [venueTags, setVenueTags] = useState<string[]>(ex?.venueTags ?? []);
+  const tagCount = genres.length + extraTypes.length + venueTags.length;
+  /** Adds or removes one tag, keeping to MAX_EVENT_TAGS in all. */
+  const toggle = <T,>(list: T[], set: (v: T[]) => void, v: T) => {
+    if (list.includes(v)) set(list.filter((x) => x !== v));
+    else if (tagCount < MAX_EVENT_TAGS) set([...list, v]);
+  };
   const [venueId, setVenueId] = useState(ex?.venueId ?? store.myVenues[0]?.id ?? '');
   const [addingVenue, setAddingVenue] = useState(store.myVenues.length === 0);
   const [date, setDate] = useState(ex?.start ?? t);
@@ -84,7 +92,9 @@ export default function OrgCreateEvent() {
       id: ex?.id ?? 'new',
       title: title.trim() || 'Untitled event',
       category,
-      genres: category === 'concert' ? genres : [],
+      genres,
+      extraTypes: extraTypes.filter((c) => c !== category),
+      venueTags,
       venueId,
       start: date,
       startTime,
@@ -151,15 +161,35 @@ export default function OrgCreateEvent() {
               ))}
             </div>
           </div>
-          {category === 'concert' && (
-            <div className="stack" style={{ gap: 8 }}>
-              <div className="between">
-                <span className="label">Music genres</span>
-                <span className="small">Pick up to {MAX_ORGANIZER_GENRES} · {genres.length} chosen</span>
-              </div>
-              <MultiChips options={GENRES} value={genres} onChange={setGenres} max={MAX_ORGANIZER_GENRES} />
+          <div className="stack" style={{ gap: 10 }}>
+            <div className="between">
+              <span className="label">Tags</span>
+              <span className="small">Pick up to {MAX_EVENT_TAGS} in all · {tagCount} chosen</span>
             </div>
-          )}
+            <span className="small">Help people find your event. Choose from music, art, event types and venues.</span>
+            {(
+              [
+                ['Music', GENRES.map((g) => [g, g] as const), genres, setGenres],
+                ['Art', ART_CATEGORIES.filter((c) => c !== category).map((c) => [c, categoryInfo(c).single] as const), extraTypes, setExtraTypes],
+                ['Event type', CATEGORIES.filter((c) => !ART_CATEGORIES.includes(c.id) && c.id !== category).map((c) => [c.id, c.single] as const), extraTypes, setExtraTypes],
+                ['Venue', VENUE_TYPES.map((v) => [v, v] as const), venueTags, setVenueTags],
+              ] as [string, (readonly [string, string])[], string[], (v: string[]) => void][]
+            ).map(([group, options, list, set]) => (
+              <div key={group} className="stack" style={{ gap: 6 }}>
+                <span className="overline">{group}</span>
+                <div className="chips">
+                  {options.map(([id, label]) => {
+                    const on = list.includes(id);
+                    return (
+                      <Chip key={id} on={on} disabled={!on && tagCount >= MAX_EVENT_TAGS} onClick={() => toggle(list, set, id)}>
+                        {label}
+                      </Chip>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="stack">

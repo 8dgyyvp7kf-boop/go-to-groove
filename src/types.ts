@@ -78,8 +78,12 @@ export interface EventSeries {
   id: string;
   title: string;
   category: Category;
-  /** Up to 3, for concerts. */
+  /** Music genre tags. */
   genres: string[];
+  /** More event types this event also fits, beyond its main category. */
+  extraTypes?: Category[];
+  /** Venue types to tag the event with, beyond the venue's own type (e.g. "Rooftop bar"). */
+  venueTags?: string[];
   venueId: string;
   start: DateStr;
   /** 24-hour HH:MM. */
