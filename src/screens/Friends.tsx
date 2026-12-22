@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { parseKey, useStore } from '../state/store';
-import { config } from '../lib/config';
 import { formatShort, formatTime, today } from '../lib/dates';
 import { Avatar, Screen } from '../components/ui';
 import { Chevron, Search } from '../components/Icons';
+import InviteFriends from '../components/InviteFriends';
 import type { Friend, Occurrence } from '../types';
 
 export default function Friends() {
@@ -29,16 +29,6 @@ export default function Friends() {
   };
   const answer = (id: string, accept: boolean) => store.answerRequest(id, accept).catch((err) => setNote(err instanceof Error ? err.message : String(err)));
   const myHandle = account?.profile?.handle;
-  const invite = async () => {
-    const url = myHandle ? `${config.siteUrl}/add/${myHandle}` : config.siteUrl;
-    const text = 'Find events near you with me on Go to Groove';
-    if (navigator.share) await navigator.share({ title: 'Go to Groove', text, url }).catch(() => {});
-    else {
-      await navigator.clipboard?.writeText(url);
-      setNote('Invite link copied.');
-    }
-  };
-
   if (mode === 'live' && !account) {
     return (
       <Screen>
@@ -78,6 +68,7 @@ export default function Friends() {
   return (
     <Screen>
       <h1>Friends</h1>
+      <InviteFriends handle={myHandle} />
       <section className="stack">
         <form className="row" onSubmit={add} style={{ gap: 8 }}>
           <label className="search" style={{ flex: 1 }}>
@@ -88,9 +79,6 @@ export default function Friends() {
           <button type="submit" className="btn primary" style={{ minHeight: 48 }} disabled={busy || !handle.trim()}>Add</button>
         </form>
         {note && <span className="small" role="status">{note}</span>}
-        <button type="button" className="btn" style={{ minHeight: 44, fontSize: 14 }} onClick={invite}>
-          Invite friends with a link
-        </button>
         {myHandle && <span className="small">Your username is @{myHandle}. Change it in <Link to="/account">Account</Link>.</span>}
       </section>
 
