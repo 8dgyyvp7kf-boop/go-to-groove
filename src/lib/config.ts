@@ -9,6 +9,8 @@ export const config = {
   siteUrl: (env.VITE_SITE_URL || (typeof location !== 'undefined' ? location.origin + env.BASE_URL : '')).replace(/\/$/, ''),
   contactEmail: env.VITE_CONTACT_EMAIL || 'rob@gotogroove.com',
   companyName: env.VITE_COMPANY_NAME || 'Go to Groove LLC',
+  /** Public business phone, shown in the Privacy Policy, Terms and Contact us. */
+  companyPhone: '(520) 990-0981',
 };
 
 /** With a database configured the app uses real events and accounts. Without one it runs on sample data. */

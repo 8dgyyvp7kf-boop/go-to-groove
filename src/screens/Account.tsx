@@ -124,6 +124,13 @@ export default function Account() {
           <span style={{ fontSize: 15, fontWeight: 600, flex: 1 }}>Contact us</span>
           <Chevron size={18} />
         </a>
+        <a href="tel:+15209900981" className="row" style={{ minHeight: 52, textDecoration: 'none', borderBottom: '1px solid var(--line)' }}>
+          <span className="stack" style={{ flex: 1, gap: 2 }}>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>Call us</span>
+            <span className="small">{config.companyPhone}</span>
+          </span>
+          <Chevron size={18} />
+        </a>
       </section>
 
       {account && (

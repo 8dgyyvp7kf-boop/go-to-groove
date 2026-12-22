@@ -57,7 +57,7 @@ export function Privacy() {
       <h2>Changes</h2>
       <p>If we change this policy we'll update the date above, and tell you in the app if the change is significant.</p>
       <h2>Contact</h2>
-      <p>{co} · {email} · 3612 Pacific Ave, Marina del Rey, CA 90292</p>
+      <p>{co} · {email} · {config.companyPhone} · 3612 Pacific Ave, Marina del Rey, CA 90292</p>
     </Page>
   );
 }
@@ -88,7 +88,7 @@ export function Terms() {
       <h2>Law</h2>
       <p>These terms are governed by the laws of the State of California, USA.</p>
       <h2>Contact</h2>
-      <p>{co} · {email}</p>
+      <p>{co} · {email} · {config.companyPhone}</p>
     </Page>
   );
 }
