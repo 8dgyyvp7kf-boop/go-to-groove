@@ -49,7 +49,7 @@ export function Privacy() {
         <li>Apple and Google, if you use the phone apps, under their own policies.</li>
       </ul>
       <h2>Keeping and deleting your data</h2>
-      <p>We keep your data while you have an account. You can delete your account at any time in Account → Delete account; this deletes your profile, saved events, friendships and organizer listings. Backups are cleared within [BACKUP PERIOD].</p>
+      <p>We keep your data while you have an account. You can delete your account at any time in Account → Delete account; this deletes your profile, saved events, friendships and organizer listings. Any backups are deleted within 30 days.</p>
       <h2>Your rights</h2>
       <p>Depending on where you live, you may have the right to see, correct, export or delete your data, and to object to how we use it. Email {email} and we'll respond within 30 days.</p>
       <h2>Children</h2>
@@ -57,7 +57,7 @@ export function Privacy() {
       <h2>Changes</h2>
       <p>If we change this policy we'll update the date above, and tell you in the app if the change is significant.</p>
       <h2>Contact</h2>
-      <p>{co} · {email} · [POSTAL ADDRESS]</p>
+      <p>{co} · {email} · 3612 Pacific Ave, Marina del Rey, CA 90292</p>
     </Page>
   );
 }
@@ -86,7 +86,7 @@ export function Terms() {
       <h2>Changes and ending</h2>
       <p>We may update these terms and will tell you about significant changes. You can stop using the app and delete your account at any time.</p>
       <h2>Law</h2>
-      <p>These terms are governed by the laws of [STATE / COUNTRY].</p>
+      <p>These terms are governed by the laws of the State of California, USA.</p>
       <h2>Contact</h2>
       <p>{co} · {email}</p>
     </Page>

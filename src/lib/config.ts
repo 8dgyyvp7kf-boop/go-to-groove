@@ -7,8 +7,8 @@ export const config = {
   maptilerKey: env.VITE_MAPTILER_KEY ?? '',
   /** The public web address, used in share and invite links. */
   siteUrl: (env.VITE_SITE_URL || (typeof location !== 'undefined' ? location.origin + env.BASE_URL : '')).replace(/\/$/, ''),
-  contactEmail: env.VITE_CONTACT_EMAIL || '[CONTACT EMAIL]',
-  companyName: env.VITE_COMPANY_NAME || '[COMPANY NAME]',
+  contactEmail: env.VITE_CONTACT_EMAIL || 'rob@gotogroove.com',
+  companyName: env.VITE_COMPANY_NAME || 'Go to Groove LLC',
 };
 
 /** With a database configured the app uses real events and accounts. Without one it runs on sample data. */
