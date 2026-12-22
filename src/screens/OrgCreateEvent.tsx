@@ -162,9 +162,13 @@ export default function OrgCreateEvent() {
             </div>
           </div>
           <div className="stack" style={{ gap: 10 }}>
-            <div className="between">
-              <span className="label">Tags</span>
-              <span className="small">Pick up to {MAX_EVENT_TAGS} in all · {tagCount} chosen</span>
+            <div className="tag-counter" role="status" aria-live="polite">
+              <span>
+                <b>Tags</b> · pick up to {MAX_EVENT_TAGS}
+              </span>
+              <span className={`tag-count${tagCount >= MAX_EVENT_TAGS ? ' full' : ''}`}>
+                {tagCount} of {MAX_EVENT_TAGS} chosen
+              </span>
             </div>
             <span className="small">Help people find your event. Choose from music, art, event types and venues.</span>
             {(
