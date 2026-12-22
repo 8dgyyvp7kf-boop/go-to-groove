@@ -30,6 +30,15 @@ jobs:
       # Asks GitHub where the site is served: the custom domain (gotogroove.com) once it is set up, otherwise <owner>.github.io/<repository>.
       - id: pages
         uses: actions/configure-pages@v5
+      # Only the public anon or publishable key belongs in the website. Stop before publishing anything else.
+      - name: Check the Supabase key is a public one
+        env:
+          KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          case "$KEY" in
+            sbp_*) echo "::error::VITE_SUPABASE_ANON_KEY is a Supabase personal access token. Use the project's Publishable key (sb_publishable_...) instead, and revoke that token."; exit 1 ;;
+            sb_secret_*) echo "::error::VITE_SUPABASE_ANON_KEY is a secret key. Use the project's Publishable key (sb_publishable_...) instead, and rotate that secret."; exit 1 ;;
+          esac
       - name: Build
         # GitHub Pages serves over HTTPS, so share links always use https.
         run: VITE_SITE_URL="${VITE_SITE_URL/#http:\/\//https://}" npm run build
