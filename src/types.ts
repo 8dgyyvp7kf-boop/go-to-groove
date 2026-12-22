@@ -30,7 +30,13 @@ export type Category =
   | 'sound_bath'
   | 'poetry'
   | 'karaoke'
-  | 'happy_hour';
+  | 'happy_hour'
+  | 'trivia'
+  | 'open_mic'
+  | 'game_night'
+  | 'drag'
+  | 'flea_market'
+  | 'movie';
 
 export type Plan = 'going' | 'interested';
 export type Reminder = 'off' | '1d' | '3h' | '1h';
