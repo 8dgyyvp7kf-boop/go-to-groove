@@ -41,7 +41,10 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'farmers_market', plural: 'Farmers markets', single: 'Farmers market', color: '#3F6B12', bg: '#E6F2D8' },
   { id: 'flea_market', plural: 'Flea markets', single: 'Flea market', color: '#6B5A2E', bg: '#F1EBDB' },
   { id: 'art_event', plural: 'Art events', single: 'Art event', color: '#5B3FB8', bg: '#E9E5FA' },
+  { id: 'art_walk', plural: 'Art walks', single: 'Art walk', color: '#6D3FA0', bg: '#EEE4F8' },
+  { id: 'museum_free_day', plural: 'Museum free days', single: 'Museum free day', color: '#2F5E6E', bg: '#E0EEF1' },
   { id: 'literature', plural: 'Literature', single: 'Literature', color: '#6B4A2B', bg: '#F3EADF' },
+  { id: 'library', plural: 'Library events', single: 'Library event', color: '#4D5B2A', bg: '#ECF0DE' },
   { id: 'poetry', plural: 'Poetry readings', single: 'Poetry reading', color: '#5E3A6E', bg: '#F1E6F5' },
   { id: 'automotive', plural: 'Automotive', single: 'Automotive', color: '#9C2A1E', bg: '#FAE3E0' },
   { id: 'workout', plural: 'Fitness classes', single: 'Fitness class', color: '#1558B0', bg: '#E1ECFA' },
@@ -75,4 +78,4 @@ export const categoryInfo = (id: Category): CategoryInfo => CATEGORIES.find((c) 
 export const DISCOVER_CHIPS: Category[] = ['concert', 'workout', 'art', 'community'];
 
 /** Event types shown under "Art" when tagging an event; the rest are under "Event type". */
-export const ART_CATEGORIES: Category[] = ['art', 'art_event', 'fashion', 'theater', 'dance', 'literature', 'poetry'];
+export const ART_CATEGORIES: Category[] = ['art', 'art_event', 'art_walk', 'museum_free_day', 'fashion', 'theater', 'dance', 'literature', 'poetry'];

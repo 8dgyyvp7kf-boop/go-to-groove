@@ -36,7 +36,10 @@ export type Category =
   | 'game_night'
   | 'drag'
   | 'flea_market'
-  | 'movie';
+  | 'movie'
+  | 'art_walk'
+  | 'museum_free_day'
+  | 'library';
 
 export type Plan = 'going' | 'interested';
 export type Reminder = 'off' | '1d' | '3h' | '1h';
