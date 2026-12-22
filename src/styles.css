@@ -149,3 +149,11 @@ input[type='range'] { accent-color: var(--ink); width: 100%; height: 44px; margi
 .tag-counter { position: sticky; top: -20px; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 -20px; padding: 12px 20px; background: var(--ground); border-bottom: 1px solid var(--line); font-size: 16px; }
 .tag-count { flex: none; padding: 6px 12px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 15px; }
 .tag-count.full { background: var(--ink); color: var(--card); }
+
+/* Distance: a big, easy-to-read value and a thick magenta slider. */
+.distance-value { padding: 6px 14px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 17px; }
+input.distance-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0; }
+input.distance-slider::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(to right, var(--accent) var(--pct, 0%), var(--line) var(--pct, 0%)); }
+input.distance-slider::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(to right, var(--accent) var(--pct, 0%), var(--line) var(--pct, 0%)); }
+input.distance-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
+input.distance-slider::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }

@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { canSearchPlaces, currentPosition, placeName, searchPlaces, type Found } from '../lib/location';
 import { Pin, Search } from './Icons';
 import { LA_AREAS } from '../data/losAngeles';
+import { placeForZip } from '../lib/zip';
 
 /** Sets where the person searches from: their device location, or a place they search for. */
 export default function LocationPicker({ onDone }: { onDone?: () => void }) {
@@ -11,6 +12,7 @@ export default function LocationPicker({ onDone }: { onDone?: () => void }) {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Found[]>([]);
+  const [zip, setZip] = useState('');
 
   useEffect(() => {
     if (query.trim().length < 2 || !canSearchPlaces()) return setResults([]);
@@ -72,6 +74,24 @@ export default function LocationPicker({ onDone }: { onDone?: () => void }) {
           )}
         </>
       )}
+      <span className="small" style={{ textAlign: 'center' }}>or enter a ZIP code</span>
+      <form
+        className="row"
+        style={{ gap: 8 }}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setError('');
+          try {
+            setLocation(await placeForZip(zip));
+            onDone?.();
+          } catch (err) {
+            setError(err instanceof Error ? err.message : String(err));
+          }
+        }}
+      >
+        <input className="field" inputMode="numeric" autoComplete="postal-code" maxLength={5} placeholder="e.g. 90292" aria-label="ZIP code" value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ''))} style={{ flex: 1, fontSize: 17 }} />
+        <button type="submit" className="btn primary" disabled={zip.length !== 5}>Use</button>
+      </form>
       {!canSearchPlaces() && (
         <>
           <span className="small" style={{ textAlign: 'center' }}>or pick an area</span>

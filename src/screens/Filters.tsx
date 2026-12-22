@@ -4,6 +4,7 @@ import { CATEGORIES, GENRES, VENUE_TYPES } from '../data/catalog';
 import { addDays, formatShort, nextDays, today, weekday, type TimeOfDay } from '../lib/dates';
 import { Chip, MultiChips } from '../components/ui';
 import { Close } from '../components/Icons';
+import FromPicker from '../components/FromPicker';
 import type { Category } from '../types';
 
 const TIMES: TimeOfDay[] = ['Morning', 'Afternoon', 'Evening', 'Late night'];
@@ -73,19 +74,30 @@ export default function Filters() {
           <MultiChips<TimeOfDay> options={TIMES} value={f.times} onChange={(v) => set({ times: v })} />
         </section>
 
-        <section className="stack">
-          <div className="between">
+        <section className="stack" style={{ gap: 12 }}>
+          <div className="between" style={{ alignItems: 'center' }}>
             <h2>
               <label htmlFor="dist">Distance</label>
             </h2>
-            <span style={{ fontSize: 15, fontWeight: 700 }}>Within {f.maxMiles} mi</span>
+            <span className="distance-value">Within {f.maxMiles} mi</span>
           </div>
-          <input id="dist" type="range" min={1} max={50} step={1} value={f.maxMiles} onChange={(e) => set({ maxMiles: Number(e.target.value) })} />
-          <div className="between small">
+          <input
+            id="dist"
+            className="distance-slider"
+            type="range"
+            min={1}
+            max={50}
+            step={1}
+            value={f.maxMiles}
+            style={{ ['--pct' as string]: `${((f.maxMiles - 1) / 49) * 100}%` }}
+            onChange={(e) => set({ maxMiles: Number(e.target.value) })}
+          />
+          <div className="between" style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>
             <span>1 mi</span>
-            <span>From your current location</span>
             <span>50 mi</span>
           </div>
+          <span className="label">From</span>
+          <FromPicker />
         </section>
 
         <section className="stack" style={{ gap: 12 }}>
