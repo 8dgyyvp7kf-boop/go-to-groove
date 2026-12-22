@@ -10,6 +10,7 @@ import { datesBetween, describeRecurrence } from '../lib/recurrence';
 import { walkingMinutes } from '../lib/geo';
 import { downloadIcs } from '../lib/ics';
 import { Avatar, Chip, Empty } from '../components/ui';
+import HostedBy from '../components/HostedBy';
 import { Back, Bell, Calendar, Check, Chevron, Flag, Navigate, Pin, Repeat, Share, Star } from '../components/Icons';
 import type { Plan, Reminder } from '../types';
 
@@ -103,6 +104,11 @@ export default function EventDetail() {
             <span className="tag" style={{ background: 'var(--line-2)', fontSize: 12 }}>{o.venue.type}</span>
           </div>
           <h1 style={{ fontSize: 28, lineHeight: 1.15 }}>{o.series.title}</h1>
+          {fromOrganizer ? (
+            <HostedBy organizerId={o.series.organizerId} />
+          ) : (
+            o.series.source === 'ticketmaster' && <span className="small">Listed from Ticketmaster</span>
+          )}
         </div>
 
         <div className="stack">

@@ -144,6 +144,8 @@ export interface Store {
   setProfilePicture: (file: File | null) => Promise<void>;
   /** Uploads (or with null, removes) the organizer's logo or photo. */
   setOrganizerLogo: (file: File | null) => Promise<void>;
+  /** Venue, artist or event promoter: shown on event pages as who added the event. */
+  setOrganizerRole: (role: string) => Promise<void>;
   saveEvents: (list: EventSeries[]) => Promise<number>;
 
   sendCode: (email: string) => Promise<void>;
@@ -563,6 +565,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [organizer],
   );
 
+  const setOrganizerRole = useCallback<Store['setOrganizerRole']>(
+    async (role) => {
+      if (!isLive || !organizer || organizer.role === role) return;
+      await remote.setOrganizerRole(organizer.id, role);
+      setOrganizer({ ...organizer, role });
+    },
+    [organizer],
+  );
+
   const saveEvent = useCallback<Store['saveEvent']>(
     async (s, isNew) => {
       if (!isLive) {
@@ -690,6 +701,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     uploadEventImage,
     setProfilePicture,
     setOrganizerLogo,
+    setOrganizerRole,
     saveEvents,
     sendCode,
     verifyCode,

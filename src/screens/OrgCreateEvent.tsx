@@ -6,9 +6,16 @@ import VenueForm from '../components/VenueForm';
 import ImagePicker from '../components/ImagePicker';
 import { addDays, formatMonthDay, today, weekday, WEEKDAY_LONG } from '../lib/dates';
 import { describeRecurrence } from '../lib/recurrence';
-import { Chip, MultiChips } from '../components/ui';
+import { Chip, MultiChips, Segmented } from '../components/ui';
+import { roleLabel } from '../components/HostedBy';
 import { Close, Repeat } from '../components/Icons';
 import type { Category, EventSeries, Freq, Recurrence } from '../types';
+
+/** The organizer's type as one of the three choices. */
+const roleId = (role: string): 'venue' | 'artist' | 'promoter' => {
+  const l = roleLabel(role);
+  return l === 'event promoter' ? 'promoter' : l;
+};
 
 type RepeatChoice = 'none' | Freq | 'multi';
 type EndChoice = 'never' | 'date' | 'count';
@@ -117,6 +124,16 @@ export default function OrgCreateEvent() {
         </button>
       </div>
       <main className="scroll" style={{ gap: 26, paddingTop: 20 }}>
+        <section className="stack" style={{ gap: 8 }}>
+          <span className="label">You're posting as a…</span>
+          <Segmented
+            label="You're posting as a"
+            value={roleId(store.organizer.role)}
+            onChange={(r) => store.setOrganizerRole(r).catch(() => {})}
+            options={[['venue', 'Venue'], ['artist', 'Artist'], ['promoter', 'Event promoter']]}
+          />
+          <span className="small">Your events say "Added by the {roleLabel(store.organizer.role)}".</span>
+        </section>
         <section className="stack" style={{ gap: 14 }}>
           <h2>The basics</h2>
           <label className="lbl">

@@ -355,6 +355,19 @@ interface OrganizerRow {
 
 const toOrganizer = (r: OrganizerRow): Organizer => ({ id: r.id, name: r.name, role: r.role, website: r.website ?? undefined, logoUrl: r.logo_url ?? undefined, verified: r.verified });
 
+/** The public part of an organizer, shown on their event pages. */
+export async function organizerCard(organizerId: string): Promise<(Organizer & { claimed: boolean }) | null> {
+  const res = await db().from('organizers').select('id, name, role, website, logo_url, verified, owner').eq('id', organizerId).maybeSingle();
+  const row = res.data as (OrganizerRow & { owner: string | null }) | null;
+  // Listings the Go to Groove team added for an organizer have no owner until the organizer claims them.
+  return row ? { ...toOrganizer(row), claimed: row.owner !== null } : null;
+}
+
+/** Sets whether the organizer is a venue, artist or event promoter. */
+export async function setOrganizerRole(organizerId: string, role: string): Promise<void> {
+  check(await db().from('organizers').update({ role }).eq('id', organizerId));
+}
+
 /** Sets or clears an organizer's logo. */
 export async function setOrganizerLogo(organizerId: string, url: string | null): Promise<void> {
   check(await db().from('organizers').update({ logo_url: url }).eq('id', organizerId));

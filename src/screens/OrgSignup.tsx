@@ -3,13 +3,11 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useStore } from '../state/store';
 import { Back } from '../components/Icons';
 
+/** Every organizer is a venue, an artist or an event promoter; event pages say which one added the event. */
 const ROLES: [string, string, string][] = [
-  ['artist', 'Artist or band', 'Shows and tours'],
-  ['venue', 'Venue', 'Bars, clubs, halls, theaters'],
-  ['promoter', 'Promoter', 'Events at many venues'],
-  ['fitness', 'Fitness studio', 'Classes and instructors'],
-  ['gallery', 'Gallery or museum', 'Openings and exhibits'],
-  ['community', 'Community group', 'Nonprofits, clubs, meetups'],
+  ['venue', 'Venue', 'Bars, clubs, halls, theaters, studios, galleries'],
+  ['artist', 'Artist or band', 'Musicians, DJs, performers'],
+  ['promoter', 'Event promoter', 'Events at one or many venues'],
 ];
 const METHODS: [string, string, string][] = [
   ['email', "Email at your website's address", "We send a code to an address at your website's domain."],
