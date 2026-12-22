@@ -57,6 +57,7 @@ export const LA_ORGANIZERS: LaOrganizer[] = [
   { id: 'la-giving-naam', name: 'Giving Naam Wellness', role: 'Promoter', website: 'https://givingnaam-wellness.teachable.com', contactUrl: 'https://givingnaam-wellness.teachable.com' },
   { id: 'la-running-club', name: 'Los Angeles Running Club', role: 'Promoter', website: 'https://runsignup.com/MemberOrg/LosAngelesRunningClub', contactUrl: 'https://runsignup.com/MemberOrg/LosAngelesRunningClub' },
   { id: 'la-el-floridita', name: 'El Floridita', role: 'Venue', website: 'https://www.elfloridita.com', contactUrl: 'https://www.elfloridita.com' },
+  { id: 'la-regen-projects', name: 'Regen Projects', role: 'Venue', website: 'https://www.regenprojects.com', contactUrl: 'https://www.regenprojects.com' },
 ];
 
 type LaVenue = Omit<Venue, 'dx' | 'dy'> & { lat: number; lng: number };
@@ -91,6 +92,7 @@ export const LA_VENUES: LaVenue[] = [
   { id: 'la-v-palisades-park', name: 'Palisades Park (Ocean Ave, just south of Idaho)', type: 'Outdoor & park', address: 'Ocean Ave & Idaho Ave, Santa Monica, CA 90401', lat: 34.0227, lng: -118.5057 },
   { id: 'la-v-playa-vista-elementary', name: 'Playa Vista Elementary School (parking lot)', type: 'Outdoor & park', address: '13150 Bluff Creek Dr, Playa Vista, CA 90094', lat: 33.9743, lng: -118.4186 },
   { id: 'la-v-el-floridita', name: 'El Floridita', type: 'Bar & lounge', address: '1253 N Vine St, Los Angeles, CA 90038', lat: 34.0937, lng: -118.3268, organizerId: 'la-el-floridita' },
+  { id: 'la-v-regen-projects', name: 'Regen Projects', type: 'Gallery', address: '6750 Santa Monica Blvd, Los Angeles, CA 90038', lat: 34.0907, lng: -118.3369, organizerId: 'la-regen-projects' },
 ];
 
 const CHECK = 'Details from the official event page. Times and prices can change, so check there before you go.';
@@ -179,4 +181,5 @@ export const LA_EVENTS: EventSeries[] = [
   ev({ id: 'la-naam-beach-yoga', title: 'Free Beach View Yoga in Palisades Park', category: 'yoga', extraTypes: ['wellness'], genres: [], venueId: 'la-v-palisades-park', start: '2026-12-27', startTime: '09:00', endTime: '10:00', recurrence: { freq: 'weekly', interval: 1, weekdays: [6], ends: { kind: 'never' } }, free: true, ages: 'All ages', organizerId: 'la-giving-naam', ticketUrl: 'https://givingnaam-wellness.teachable.com/courses/1389050', note: 'Free, donations welcome. Also Wednesdays 12–1 PM and Fridays 2–3 PM at the same spot.' }),
   ev({ id: 'la-larc-monday-run', title: 'LA Running Club Monday Run', category: 'group_run', genres: [], venueId: 'la-v-playa-vista-elementary', start: '2026-12-28', startTime: '18:45', endTime: '20:00', recurrence: { freq: 'weekly', interval: 1, weekdays: [0], ends: { kind: 'never' } }, free: true, ages: 'See event page', organizerId: 'la-running-club', ticketUrl: 'https://runsignup.com/MemberOrg/LosAngelesRunningClub/Page/Schedule', note: 'Run or walk 3 or 5 miles. Plenty of free parking. Visitors are welcome; check the club schedule before you go.' }),
   ev({ id: 'la-floridita-salsa-1228', title: 'Monday Night Salsa: Orquesta Son Mayor', category: 'dance_class', extraTypes: ['concert'], genres: ['Latin'], venueId: 'la-v-el-floridita', start: '2026-12-28', startTime: '20:30', free: false, price: 'No cover with a dinner reservation', ages: 'See event page', organizerId: 'la-el-floridita', ticketUrl: 'https://www.elfloridita.com', note: 'Dance lesson with DJ Charlie Antillon at 8:30 PM, then Orquesta Son Mayor at 9:30 PM. The last Monday salsa night of 2026.' }),
+  ev({ id: 'la-regen-landers-opening', title: 'Brandon D. Landers: WIT A SIDE OF GREENS – Opening Reception', category: 'art', genres: [], venueId: 'la-v-regen-projects', start: '2027-01-09', startTime: '18:00', endTime: '20:00', free: true, ages: 'All ages', organizerId: 'la-regen-projects', ticketUrl: 'https://www.regenprojects.com/exhibitions/brandon-d-landers', note: 'The exhibition runs Jan 9 – Feb 28, 2027.' }),
 ];
