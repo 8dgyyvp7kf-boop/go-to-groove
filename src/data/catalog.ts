@@ -11,10 +11,12 @@ export const GENRES = [
   'EDM', 'DJ',
 ];
 
-/** An event can carry this many tags in all, across music genres, extra event types and venue types. */
-export const MAX_EVENT_TAGS = 3;
-/** Kept for older code: music genres count toward the same limit. */
-export const MAX_ORGANIZER_GENRES = MAX_EVENT_TAGS;
+/** An event can carry this many type tags: music genres, art and event types together. */
+export const MAX_TYPE_TAGS = 5;
+/** ...and this many venue-type tags. */
+export const MAX_VENUE_TAGS = 3;
+/** Kept for older code: music genres count toward the type-tag limit. */
+export const MAX_ORGANIZER_GENRES = MAX_TYPE_TAGS;
 
 export const VENUE_TYPES = [
   'Concert hall', 'Club', 'Dance club', 'Bar & lounge', 'Cocktail bar', 'Gallery', 'Museum', 'Theater', 'Outdoor & park',

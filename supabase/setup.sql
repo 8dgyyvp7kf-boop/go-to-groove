@@ -580,3 +580,9 @@ alter table public.events add constraint events_extra_types_known check (extra_t
   'trivia', 'open_mic', 'game_night', 'drag', 'flea_market', 'movie',
   'art_walk', 'museum_free_day', 'library'
 ]::text[]);
+
+-- 20261228000000_tag_limits
+alter table public.events drop constraint if exists events_genres_check;
+alter table public.events drop constraint if exists events_at_most_3_tags;
+alter table public.events add constraint events_at_most_5_types check (cardinality(genres) + cardinality(extra_types) <= 5);
+alter table public.events add constraint events_at_most_3_venue_tags check (cardinality(venue_tags) <= 3);

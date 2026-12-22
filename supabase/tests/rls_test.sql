@@ -40,13 +40,18 @@ exception when insufficient_privilege then raise notice 'ok: cannot upload outsi
 end $$;
 update events set image_url = 'https://example.supabase.co/storage/v1/object/public/event-images/10000000-0000-0000-0000-000000000001/poster.jpg' where title = 'Blues Jam';
 select pg_temp.check((select count(*) from storage.objects) = 1, 'organizer uploads an event image');
--- Tags: at most 3 in all across music, event types and venue types.
-update events set genres = '{Blues}', extra_types = '{happy_hour}', venue_tags = '{Rooftop bar}' where title = 'Blues Jam';
-select pg_temp.check((select cardinality(extra_types) from events where title = 'Blues Jam') = 1, 'events take up to 3 tags');
+-- Tags: up to 5 types (music + event types) and up to 3 venue types.
+update events set genres = '{Blues,Jazz}', extra_types = '{happy_hour,karaoke,trivia}', venue_tags = '{Rooftop bar,Pool bar,Dance club}' where title = 'Blues Jam';
+select pg_temp.check((select cardinality(extra_types) from events where title = 'Blues Jam') = 3, 'events take 5 type tags and 3 venue tags');
 do $$ begin
-  update events set venue_tags = '{Rooftop bar,Pool bar}' where title = 'Blues Jam';
-  raise exception 'FAILED: a 4th tag was accepted';
-exception when check_violation then raise notice 'ok: a 4th tag is refused';
+  update events set genres = '{Blues,Jazz,Rock}' where title = 'Blues Jam';
+  raise exception 'FAILED: a 6th type tag was accepted';
+exception when check_violation then raise notice 'ok: a 6th type tag is refused';
+end $$;
+do $$ begin
+  update events set venue_tags = '{Rooftop bar,Pool bar,Dance club,Cocktail bar}' where title = 'Blues Jam';
+  raise exception 'FAILED: a 4th venue tag was accepted';
+exception when check_violation then raise notice 'ok: a 4th venue tag is refused';
 end $$;
 do $$ begin
   update events set extra_types = '{not_a_type}', genres = '{}', venue_tags = '{}' where title = 'Blues Jam';
@@ -79,9 +84,9 @@ end $$;
 -- Too many genres is refused
 do $$ begin
   insert into events (organizer_id, venue_id, title, category, start_date, start_time, genres)
-    values ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'x', 'concert', '2026-12-24', '20:00', '{a,b,c,d}');
-  raise exception 'FAILED: 4 genres accepted';
-exception when check_violation then raise notice 'ok: 4 genres refused';
+    values ('10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'x', 'concert', '2026-12-24', '20:00', '{a,b,c,d,e,f}');
+  raise exception 'FAILED: 6 genres accepted';
+exception when check_violation then raise notice 'ok: 6 genres refused';
 end $$;
 insert into plans (user_id, event_id, date, plan) values (auth.uid(), '30000000-0000-0000-0000-000000000001', '2026-12-24', 'going');
 insert into plans (user_id, event_id, date, plan, hidden) values (auth.uid(), '30000000-0000-0000-0000-000000000001', '2026-12-31', 'interested', true);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../state/store';
-import { ART_CATEGORIES, CATEGORIES, GENRES, MAX_EVENT_TAGS, VENUE_TYPES, categoryInfo } from '../data/catalog';
+import { ART_CATEGORIES, CATEGORIES, GENRES, MAX_TYPE_TAGS, MAX_VENUE_TAGS, VENUE_TYPES, categoryInfo } from '../data/catalog';
 import VenueForm from '../components/VenueForm';
 import ImagePicker from '../components/ImagePicker';
 import { addDays, formatMonthDay, today, weekday, WEEKDAY_LONG } from '../lib/dates';
@@ -35,11 +35,12 @@ export default function OrgCreateEvent() {
   const [genres, setGenres] = useState<string[]>(ex?.genres ?? []);
   const [extraTypes, setExtraTypes] = useState<Category[]>(ex?.extraTypes ?? []);
   const [venueTags, setVenueTags] = useState<string[]>(ex?.venueTags ?? []);
-  const tagCount = genres.length + extraTypes.length + venueTags.length;
-  /** Adds or removes one tag, keeping to MAX_EVENT_TAGS in all. */
-  const toggle = <T,>(list: T[], set: (v: T[]) => void, v: T) => {
+  const typeCount = genres.length + extraTypes.length;
+  const venueCount = venueTags.length;
+  /** Adds or removes one tag, keeping to the limit for its kind. */
+  const toggle = <T,>(list: T[], set: (v: T[]) => void, v: T, full: boolean) => {
     if (list.includes(v)) set(list.filter((x) => x !== v));
-    else if (tagCount < MAX_EVENT_TAGS) set([...list, v]);
+    else if (!full) set([...list, v]);
   };
   const [venueId, setVenueId] = useState(ex?.venueId ?? store.myVenues[0]?.id ?? '');
   const [addingVenue, setAddingVenue] = useState(store.myVenues.length === 0);
@@ -163,14 +164,19 @@ export default function OrgCreateEvent() {
           </div>
           <div className="stack" style={{ gap: 10 }}>
             <div className="tag-counter" role="status" aria-live="polite">
-              <span>
-                <b>Tags</b> · pick up to {MAX_EVENT_TAGS}
-              </span>
-              <span className={`tag-count${tagCount >= MAX_EVENT_TAGS ? ' full' : ''}`}>
-                {tagCount} of {MAX_EVENT_TAGS} chosen
+              <b>Tags</b>
+              <span className="tag-counts">
+                <span className={`tag-count${typeCount >= MAX_TYPE_TAGS ? ' full' : ''}`}>
+                  Types {typeCount} of {MAX_TYPE_TAGS}
+                </span>
+                <span className={`tag-count${venueCount >= MAX_VENUE_TAGS ? ' full' : ''}`}>
+                  Venues {venueCount} of {MAX_VENUE_TAGS}
+                </span>
               </span>
             </div>
-            <span className="small">Help people find your event. Choose from music, art, event types and venues.</span>
+            <span className="small">
+              Help people find your event. Pick up to {MAX_TYPE_TAGS} from music, art and event types, and up to {MAX_VENUE_TAGS} venue types.
+            </span>
             {(
               [
                 ['Music', GENRES.map((g) => [g, g] as const), genres, setGenres],
@@ -180,12 +186,15 @@ export default function OrgCreateEvent() {
               ] as [string, (readonly [string, string])[], string[], (v: string[]) => void][]
             ).map(([group, options, list, set]) => (
               <div key={group} className="stack" style={{ gap: 6 }}>
-                <span className="overline">{group}</span>
+                <span className="overline">
+                  {group} · {group === 'Venue' ? `up to ${MAX_VENUE_TAGS}` : `counts toward ${MAX_TYPE_TAGS}`}
+                </span>
                 <div className="chips">
                   {options.map(([id, label]) => {
                     const on = list.includes(id);
+                    const full = group === 'Venue' ? venueCount >= MAX_VENUE_TAGS : typeCount >= MAX_TYPE_TAGS;
                     return (
-                      <Chip key={id} on={on} disabled={!on && tagCount >= MAX_EVENT_TAGS} onClick={() => toggle(list, set, id)}>
+                      <Chip key={id} on={on} disabled={!on && full} onClick={() => toggle(list, set, id, full)}>
                         {label}
                       </Chip>
                     );

@@ -40,7 +40,7 @@ describe('rowsToEvents', () => {
   });
 
   it('lists every problem with its row number and adds nothing for that row', () => {
-    const rows = parseCsv('title,category,date,start_time,venue,genres\n,party,2027-02-30,25:00,Nowhere,Jazz;Rock;Pop;Folk');
+    const rows = parseCsv('title,category,date,start_time,venue,genres\n,party,2027-02-30,25:00,Nowhere,Jazz;Rock;Pop;Folk;Blues;Soul & Funk');
     const { events, problems } = rowsToEvents(rows, venues, 'org');
     expect(events).toEqual([]);
     expect(problems).toHaveLength(1);
@@ -48,7 +48,7 @@ describe('rowsToEvents', () => {
     expect(problems[0]).toMatch(/date "2027-02-30"/);
     expect(problems[0]).toMatch(/start time "25:00"/);
     expect(problems[0]).toMatch(/venue "Nowhere"/);
-    expect(problems[0]).toMatch(/up to 3 genres/);
+    expect(problems[0]).toMatch(/up to 5 genres/);
   });
 
   it('needs the key columns', () => {

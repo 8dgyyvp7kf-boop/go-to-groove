@@ -23,9 +23,9 @@ describe('database rows', () => {
     expect(toSeries({ ...row, organizer_id: null, source: 'ticketmaster' }).organizerId).toBe('import:ticketmaster');
   });
 
-  it('drops the price of free events and caps tags at 3 in all, music first', () => {
-    const s = { ...toSeries(row), free: true, genres: ['a', 'b', 'c', 'd'] };
-    expect(fromSeries(s, 'o1')).toMatchObject({ price: null, genres: ['a', 'b', 'c'], extra_types: [], venue_tags: [] });
+  it('drops the price of free events and caps type tags at 5 (music first) and venue tags at 3', () => {
+    const s = { ...toSeries(row), free: true, genres: ['a', 'b', 'c', 'd'], extraTypes: ['yoga', 'pilates'] as never, venueTags: ['w', 'x', 'y', 'z'] };
+    expect(fromSeries(s, 'o1')).toMatchObject({ price: null, genres: ['a', 'b', 'c', 'd'], extra_types: ['yoga'], venue_tags: ['w', 'x', 'y'] });
     expect(fromSeries(toSeries(row), 'o1')).toMatchObject({ genres: ['Jazz'], extra_types: ['happy_hour'], venue_tags: ['Rooftop bar'] });
   });
 

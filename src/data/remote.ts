@@ -2,7 +2,7 @@
 // so screens never see database column names.
 import { db } from '../lib/supabase';
 import { lastDate } from '../lib/recurrence';
-import { MAX_EVENT_TAGS } from './catalog';
+import { MAX_TYPE_TAGS, MAX_VENUE_TAGS } from './catalog';
 import type { Category, DateStr, EventSeries, Friend, FriendRequest, Organizer, Plan, Recurrence, Reminder, Venue } from '../types';
 
 export interface VenueRow {
@@ -103,11 +103,11 @@ export function toSeries(r: EventRow): EventSeries {
   };
 }
 
-/** Music, event-type and venue tags, at most MAX_EVENT_TAGS in all (music first). */
+/** Up to MAX_TYPE_TAGS music and event-type tags (music first), and up to MAX_VENUE_TAGS venue tags. */
 export function limitTags(s: Pick<EventSeries, 'genres' | 'extraTypes' | 'venueTags'>) {
-  const genres = s.genres.slice(0, MAX_EVENT_TAGS);
-  const extra_types = (s.extraTypes ?? []).slice(0, MAX_EVENT_TAGS - genres.length);
-  const venue_tags = (s.venueTags ?? []).slice(0, MAX_EVENT_TAGS - genres.length - extra_types.length);
+  const genres = s.genres.slice(0, MAX_TYPE_TAGS);
+  const extra_types = (s.extraTypes ?? []).slice(0, MAX_TYPE_TAGS - genres.length);
+  const venue_tags = (s.venueTags ?? []).slice(0, MAX_VENUE_TAGS);
   return { genres, extra_types, venue_tags };
 }
 
