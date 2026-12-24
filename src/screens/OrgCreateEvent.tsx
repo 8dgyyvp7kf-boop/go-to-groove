@@ -21,6 +21,10 @@ type RepeatChoice = 'none' | Freq | 'multi';
 type EndChoice = 'never' | 'date' | 'count';
 const UNIT: Record<Freq, string> = { daily: 'day', weekly: 'week', yearly: 'year' };
 
+/** Venue types for tags, leaving out any that are already an event type (Theater), so nothing shows twice. */
+const TYPE_LABELS = new Set(CATEGORIES.map((c) => c.single.toLowerCase()));
+const VENUE_TAG_OPTIONS = VENUE_TYPES.filter((v) => !TYPE_LABELS.has(v.toLowerCase()));
+
 export default function OrgCreateEvent() {
   const store = useStore();
   const navigate = useNavigate();
@@ -31,11 +35,11 @@ export default function OrgCreateEvent() {
   const r = ex?.recurrence;
 
   const [title, setTitle] = useState(ex?.title ?? '');
-  const [category, setCategory] = useState<Category>(ex?.category ?? 'concert');
   const [genres, setGenres] = useState<string[]>(ex?.genres ?? []);
-  const [extraTypes, setExtraTypes] = useState<Category[]>(ex?.extraTypes ?? []);
+  // Event types, in the order picked. The first is the event's main type.
+  const [types, setTypes] = useState<Category[]>(ex ? [ex.category, ...(ex.extraTypes ?? []).filter((c) => c !== ex.category)] : []);
   const [venueTags, setVenueTags] = useState<string[]>(ex?.venueTags ?? []);
-  const typeCount = genres.length + extraTypes.length;
+  const typeCount = genres.length + types.length;
   const venueCount = venueTags.length;
   /** Adds or removes one tag, keeping to the limit for its kind. */
   const toggle = <T,>(list: T[], set: (v: T[]) => void, v: T, full: boolean) => {
@@ -85,6 +89,7 @@ export default function OrgCreateEvent() {
     if (!venueId || addingVenue) return setError('Choose where the event is, or finish adding the venue.');
     if (status === 'live') {
       if (!title.trim()) return setError('Add an event name.');
+      if (!types.length) return setError('Pick at least one event type under Tags.');
       if (repeat === 'weekly' && weekdays.length === 0) return setError('Pick at least one day of the week.');
       if (recurring && ends === 'date' && until < date) return setError('The last date is before the first one.');
       if (ticketUrl && !/^https?:\/\/\S+\.\S+/.test(ticketUrl)) return setError('Ticket links start with https://');
@@ -92,9 +97,10 @@ export default function OrgCreateEvent() {
     const series: EventSeries = {
       id: ex?.id ?? 'new',
       title: title.trim() || 'Untitled event',
-      category,
+      // Drafts may not have a type yet; they get one before going live.
+      category: types[0] ?? 'community',
       genres,
-      extraTypes: extraTypes.filter((c) => c !== category),
+      extraTypes: types.slice(1),
       venueTags,
       venueId,
       start: date,
@@ -152,16 +158,6 @@ export default function OrgCreateEvent() {
             <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} />
           </label>
           <ImagePicker value={imageUrl} onChange={setImageUrl} onBusy={setUploading} />
-          <div className="stack" style={{ gap: 8 }}>
-            <span className="label">Category</span>
-            <div className="chips">
-              {CATEGORIES.map((c) => (
-                <Chip key={c.id} role="radio" on={category === c.id} onClick={() => setCategory(c.id)}>
-                  {c.single}
-                </Chip>
-              ))}
-            </div>
-          </div>
           <div className="stack" style={{ gap: 10 }}>
             <div className="tag-counter" role="status" aria-live="polite">
               <b>Tags</b>
@@ -175,14 +171,14 @@ export default function OrgCreateEvent() {
               </span>
             </div>
             <span className="small">
-              Help people find your event. Pick up to {MAX_TYPE_TAGS} from music, art and event types, and up to {MAX_VENUE_TAGS} venue types.
+              Help people find your event. Pick at least one art or event type (your first pick is the main one), up to {MAX_TYPE_TAGS} from music, art and event types in all, and up to {MAX_VENUE_TAGS} venue types.
             </span>
             {(
               [
                 ['Music', GENRES.map((g) => [g, g] as const), genres, setGenres],
-                ['Art', ART_CATEGORIES.filter((c) => c !== category).map((c) => [c, categoryInfo(c).single] as const), extraTypes, setExtraTypes],
-                ['Event type', CATEGORIES.filter((c) => !ART_CATEGORIES.includes(c.id) && c.id !== category).map((c) => [c.id, c.single] as const), extraTypes, setExtraTypes],
-                ['Venue', VENUE_TYPES.map((v) => [v, v] as const), venueTags, setVenueTags],
+                ['Art', ART_CATEGORIES.map((c) => [c, categoryInfo(c).single] as const), types, setTypes],
+                ['Event type', CATEGORIES.filter((c) => !ART_CATEGORIES.includes(c.id)).map((c) => [c.id, c.single] as const), types, setTypes],
+                ['Venue', VENUE_TAG_OPTIONS.map((v) => [v, v] as const), venueTags, setVenueTags],
               ] as [string, (readonly [string, string])[], string[], (v: string[]) => void][]
             ).map(([group, options, list, set]) => (
               <div key={group} className="stack" style={{ gap: 6 }}>
