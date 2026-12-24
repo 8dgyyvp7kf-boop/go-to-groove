@@ -21,8 +21,8 @@ type RepeatChoice = 'none' | Freq | 'multi';
 type EndChoice = 'never' | 'date' | 'count';
 const UNIT: Record<Freq, string> = { daily: 'day', weekly: 'week', yearly: 'year' };
 
-/** Venue-type buttons in the Where section. Theater is left out: it's already an art type under Tags. */
-const VENUE_TAG_OPTIONS = VENUE_TYPES.filter((v) => v !== 'Theater');
+/** Venue-type buttons in the Where section, apart from the event types under Tags. */
+const VENUE_TAG_OPTIONS = VENUE_TYPES;
 
 export default function OrgCreateEvent() {
   const store = useStore();
