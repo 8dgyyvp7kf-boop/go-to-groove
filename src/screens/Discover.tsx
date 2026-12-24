@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { search, useStore } from '../state/store';
+import { LOAD_MILES, search, useStore } from '../state/store';
 import { CATEGORIES, DISCOVER_CHIPS, categoryInfo } from '../data/catalog';
 import { monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday } from '../lib/dates';
 import { Chip, Empty, EventCard, Screen } from '../components/ui';
@@ -13,6 +13,8 @@ export default function Discover() {
   /** Organizers go straight to a new listing; everyone else signs up as an organizer first. */
   const postEventPath = state.organizerSignedUp ? '/org/new' : '/org/signup';
   const results = search(store);
+  // Typing a name searches every upcoming date, not just the days picked below.
+  const searching = f.query.trim() !== '';
   const week = nextDays(today(), 7);
   const extraFilters = f.genres.length + f.venueTypes.length + f.times.length + (f.categories.length > 1 ? 1 : 0);
 
@@ -69,9 +71,9 @@ export default function Discover() {
       <div className="stack" style={{ gap: 8 }}>
         <div className="between">
           <span className="label">{monthYear(week[0])}</span>
-          <span className="small">Tap days to add or remove</span>
+          <span className="small">{searching ? 'Searching all dates' : 'Tap days to add or remove'}</span>
         </div>
-        <div className="days">
+        <div className="days" style={searching ? { opacity: 0.45 } : undefined}>
           {week.map((d) => {
             const on = f.days.includes(d);
             return (
@@ -93,10 +95,10 @@ export default function Discover() {
       </div>
       <div className="between" style={{ alignItems: 'center', marginBottom: -6 }}>
         <span className="muted" style={{ color: 'var(--muted)' }}>
-          <strong style={{ color: 'var(--ink)' }}>{results.length} {results.length === 1 ? 'event' : 'events'}</strong> · nearest first
+          <strong style={{ color: 'var(--ink)' }}>{results.length} {results.length === 1 ? 'event' : 'events'}</strong> · {searching ? 'all dates, soonest first' : 'nearest first'}
         </span>
         <Link to="/filters" style={{ fontSize: 13, fontWeight: 600 }}>
-          Within {f.maxMiles} mi{extraFilters ? ` · ${extraFilters} more` : ''}
+          {searching ? `Up to ${LOAD_MILES} mi` : `Within ${f.maxMiles} mi`}{extraFilters ? ` · ${extraFilters} more` : ''}
         </Link>
       </div>
       <div className="stack">
@@ -112,7 +114,11 @@ export default function Discover() {
         {results.length === 0 && store.loading && <Empty>Finding events near you…</Empty>}
         {results.length === 0 && !store.loading && (
           <Empty>
-            No events match. {f.days.length === 0 ? '' : 'Add more days, '}widen your distance or clear some <Link to="/filters">filters</Link>.
+            {searching ? (
+              <>Nothing in the next 3 months matches "{f.query.trim()}". Check the spelling, try part of the name, or clear some <Link to="/filters">filters</Link>.</>
+            ) : (
+              <>No events match. {f.days.length === 0 ? '' : 'Add more days, '}widen your distance or clear some <Link to="/filters">filters</Link>.</>
+            )}
           </Empty>
         )}
       </div>

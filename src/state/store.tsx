@@ -54,8 +54,8 @@ export interface State {
 
 const STORAGE_KEY = isLive ? 'go-to-groove/live/v1' : 'go-to-groove/v2';
 /** How far around the person live listings are loaded. Filters narrow it further. */
-const LOAD_MILES = 50;
-const LOAD_DAYS = 90;
+export const LOAD_MILES = 50;
+export const LOAD_DAYS = 90;
 
 function initialState(): State {
   const t = today();
@@ -722,17 +722,21 @@ export function useStore(): Store {
   return s;
 }
 
-/** The search on Discover and Map: every filter applied, nearest first, then soonest. */
+/**
+ * The search on Discover and Map: every filter applied, nearest first, then soonest.
+ * Typing a name (event, artist, venue or promoter) looks at every upcoming date that's loaded
+ * (LOAD_DAYS ahead, up to LOAD_MILES away), soonest first, so all of their events show.
+ */
 export function search(store: Store): Occurrence[] {
   const f = store.state.filters;
   const t = today();
-  const days = f.days.length ? [...f.days].sort() : [t, addDays(t, 6)];
-  const daySet = new Set(f.days);
   const q = f.query.trim().toLowerCase();
-  return store
+  const days = q ? [t, addDays(t, LOAD_DAYS - 1)] : f.days.length ? [...f.days].sort() : [t, addDays(t, 6)];
+  const daySet = new Set(f.days);
+  const results = store
     .occurrencesBetween(days[0], days[days.length - 1])
-    .filter((o) => !f.days.length || daySet.has(o.date))
-    .filter((o) => o.miles <= f.maxMiles)
+    .filter((o) => q || !f.days.length || daySet.has(o.date))
+    .filter((o) => o.miles <= (q ? LOAD_MILES : f.maxMiles))
     .filter((o) => !f.categories.length || [o.series.category, ...(o.series.extraTypes ?? [])].some((c) => f.categories.includes(c)))
     // Events without music genres only drop out of a genre filter when they're concerts.
     .filter((o) => !f.genres.length || (o.series.category !== 'concert' && !o.series.genres.length) || o.series.genres.some((g) => f.genres.includes(g)))
@@ -743,5 +747,8 @@ export function search(store: Store): Occurrence[] {
         !q ||
         [o.series.title, o.venue.name, o.venue.type, o.series.organizerName ?? '', ...o.series.genres, ...(o.series.venueTags ?? [])].some((s) => s.toLowerCase().includes(q)),
     )
-    .sort((a, b) => a.miles - b.miles || a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime));
+    ;
+  return q
+    ? results.sort((a, b) => a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime) || a.miles - b.miles)
+    : results.sort((a, b) => a.miles - b.miles || a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime));
 }

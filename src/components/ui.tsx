@@ -72,7 +72,11 @@ export function EventCard({ o, extra }: { o: Occurrence; extra?: ReactNode }) {
   return (
     <Link to={`/event/${encodeURIComponent(o.key)}`} className="card event-card">
       <div className="when">
-        <span className="day">{formatShort(o.date).split(',')[0]} {formatShort(o.date).split(' ').pop()}</span>
+        <span className="day">
+          {formatShort(o.date).split(', ')[0]}
+          <br />
+          {formatShort(o.date).split(', ')[1]}
+        </span>
         <span className="time">{formatTime(o.series.startTime)}</span>
       </div>
       <div className="body">
