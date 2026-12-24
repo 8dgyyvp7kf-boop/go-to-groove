@@ -6,7 +6,7 @@ import type { Category } from '../types';
  * Searchers may choose any number; organizers choose up to MAX_ORGANIZER_GENRES.
  */
 export const GENRES = [
-  'Rock', 'Pop', 'Hip-Hop', 'R&B', 'Jazz', 'Blues', 'Country', 'Folk', 'Electronic', 'House',
+  'Rock', 'Pop', 'Hip-Hop', 'R&B', 'Jazz', 'Blues', 'Country', 'Folk', 'House',
   'Techno', 'Classical', 'Metal', 'Punk', 'Indie', 'Reggae', 'Latin', 'Soul & Funk', 'Gospel', 'World',
   'EDM', 'DJ',
 ];
@@ -19,7 +19,7 @@ export const MAX_VENUE_TAGS = 3;
 export const MAX_ORGANIZER_GENRES = MAX_TYPE_TAGS;
 
 export const VENUE_TYPES = [
-  'Concert hall', 'Club', 'Dance club', 'Bar & lounge', 'Cocktail bar', 'Gallery', 'Museum', 'Theater', 'Outdoor & park',
+  'Concert hall', 'Dance club', 'Bar & lounge', 'Gallery', 'Museum', 'Theater', 'Outdoor & park',
   'Fitness studio', 'Community center', 'Café', 'Arena & stadium', 'Library',
   'Rooftop bar', 'Pool bar', 'Hiking trail', 'Public beach', 'Parking lot', 'Retail store', 'Private residence',
 ];

@@ -72,8 +72,12 @@ export interface Profile {
 }
 
 /** A venue with its real position; dx/dy are filled in later from the person's location. */
+/** Names that were merged into others: Electronic is now EDM, Club is Dance club, Cocktail bar is Bar & lounge. */
+const RENAMED: Record<string, string> = { Electronic: 'EDM', Club: 'Dance club', 'Cocktail bar': 'Bar & lounge' };
+const renamed = (list: string[]) => [...new Set(list.map((x) => RENAMED[x] ?? x))];
+
 export function toVenue(r: VenueRow): Venue {
-  return { id: r.id, name: r.name, type: r.type, address: r.address, lat: r.lat, lng: r.lng, dx: 0, dy: 0, organizerId: r.organizer_id };
+  return { id: r.id, name: r.name, type: RENAMED[r.type] ?? r.type, address: r.address, lat: r.lat, lng: r.lng, dx: 0, dy: 0, organizerId: r.organizer_id };
 }
 
 export function toSeries(r: EventRow): EventSeries {
@@ -81,9 +85,9 @@ export function toSeries(r: EventRow): EventSeries {
     id: r.id,
     title: r.title,
     category: r.category,
-    genres: r.genres ?? [],
+    genres: renamed(r.genres ?? []),
     extraTypes: r.extra_types?.length ? r.extra_types : undefined,
-    venueTags: r.venue_tags?.length ? r.venue_tags : undefined,
+    venueTags: r.venue_tags?.length ? renamed(r.venue_tags) : undefined,
     venueId: r.venue_id,
     start: r.start_date,
     startTime: r.start_time,
@@ -147,7 +151,7 @@ function toProfile(r: ProfileRow): Profile {
     handle: r.handle,
     displayName: r.display_name || r.handle,
     color: r.color,
-    genres: r.genres ?? [],
+    genres: renamed(r.genres ?? []),
     types: (r.types ?? []) as Category[],
     sharing: r.sharing,
     avatarUrl: r.avatar_url ?? undefined,

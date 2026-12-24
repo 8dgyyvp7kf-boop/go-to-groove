@@ -78,7 +78,7 @@ export const LA_VENUES: LaVenue[] = [
   { id: 'la-v-row-dtla', name: 'ROW DTLA', type: 'Outdoor & park', address: '777 S Alameda St, Los Angeles, CA 90021', lat: 34.0336, lng: -118.2397 },
   { id: 'la-v-hollywood-fm', name: 'Hollywood Farmers Market', type: 'Outdoor & park', address: '1600 Ivar Ave, Los Angeles, CA 90028', lat: 34.0995, lng: -118.3291, organizerId: 'la-food-access' },
   { id: 'la-v-olvera', name: 'Olvera Street', type: 'Outdoor & park', address: '125 Paseo De La Plaza, Los Angeles, CA 90012', lat: 34.0574, lng: -118.2378, organizerId: 'la-el-pueblo' },
-  { id: 'la-v-exchange', name: 'Exchange LA', type: 'Club', address: '618 S Spring St, Los Angeles, CA 90014', lat: 34.0453, lng: -118.2511, organizerId: 'la-exchange' },
+  { id: 'la-v-exchange', name: 'Exchange LA', type: 'Dance club', address: '618 S Spring St, Los Angeles, CA 90014', lat: 34.0453, lng: -118.2511, organizerId: 'la-exchange' },
   { id: 'la-v-crypto-arena', name: 'Crypto.com Arena', type: 'Arena & stadium', address: '1111 S Figueroa St, Los Angeles, CA 90015', lat: 34.043, lng: -118.2673 },
   { id: 'la-v-petersen', name: 'Petersen Automotive Museum', type: 'Museum', address: '6060 Wilshire Blvd, Los Angeles, CA 90036', lat: 34.0623, lng: -118.3612, organizerId: 'la-petersen' },
   { id: 'la-v-ahmanson', name: 'Ahmanson Theatre', type: 'Theater', address: '135 N Grand Ave, Los Angeles, CA 90012', lat: 34.0573, lng: -118.2479, organizerId: 'la-music-center' },
