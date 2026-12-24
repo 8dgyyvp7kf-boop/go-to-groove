@@ -586,3 +586,23 @@ alter table public.events drop constraint if exists events_genres_check;
 alter table public.events drop constraint if exists events_at_most_3_tags;
 alter table public.events add constraint events_at_most_5_types check (cardinality(genres) + cardinality(extra_types) <= 5);
 alter table public.events add constraint events_at_most_3_venue_tags check (cardinality(venue_tags) <= 3);
+
+-- 20261229000000_art_talk_and_class
+alter table public.events drop constraint if exists events_category_check;
+alter table public.events add constraint events_category_check check (category in (
+  'concert', 'workout', 'art', 'community', 'comedy', 'theater', 'food', 'talk',
+  'art_event', 'fashion', 'sports', 'farmers_market', 'literature', 'automotive', 'dance',
+  'dance_class', 'cooking_class', 'singles', 'yoga', 'pilates', 'group_run',
+  'mental_wellness', 'wellness', 'sound_bath', 'poetry', 'karaoke', 'happy_hour',
+  'trivia', 'open_mic', 'game_night', 'drag', 'flea_market', 'movie',
+  'art_walk', 'museum_free_day', 'library', 'art_talk', 'art_class'
+));
+alter table public.events drop constraint if exists events_extra_types_known;
+alter table public.events add constraint events_extra_types_known check (extra_types <@ array[
+  'concert', 'workout', 'art', 'community', 'comedy', 'theater', 'food', 'talk',
+  'art_event', 'fashion', 'sports', 'farmers_market', 'literature', 'automotive', 'dance',
+  'dance_class', 'cooking_class', 'singles', 'yoga', 'pilates', 'group_run',
+  'mental_wellness', 'wellness', 'sound_bath', 'poetry', 'karaoke', 'happy_hour',
+  'trivia', 'open_mic', 'game_night', 'drag', 'flea_market', 'movie',
+  'art_walk', 'museum_free_day', 'library', 'art_talk', 'art_class'
+]::text[]);

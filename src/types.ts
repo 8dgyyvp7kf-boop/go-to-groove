@@ -39,7 +39,9 @@ export type Category =
   | 'movie'
   | 'art_walk'
   | 'museum_free_day'
-  | 'library';
+  | 'library'
+  | 'art_talk'
+  | 'art_class';
 
 export type Plan = 'going' | 'interested';
 export type Reminder = 'off' | '1d' | '3h' | '1h';

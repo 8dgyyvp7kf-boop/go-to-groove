@@ -44,6 +44,8 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'flea_market', plural: 'Flea markets', single: 'Flea market', color: '#6B5A2E', bg: '#F1EBDB' },
   { id: 'art_event', plural: 'Art events', single: 'Art event', color: '#5B3FB8', bg: '#E9E5FA' },
   { id: 'art_walk', plural: 'Art walks', single: 'Art walk', color: '#6D3FA0', bg: '#EEE4F8' },
+  { id: 'art_talk', plural: 'Art talks', single: 'Art talk', color: '#4E3A8C', bg: '#E7E2F6' },
+  { id: 'art_class', plural: 'Art classes', single: 'Art class', color: '#7A3E8E', bg: '#F2E4F6' },
   { id: 'museum_free_day', plural: 'Museum free days', single: 'Museum free day', color: '#2F5E6E', bg: '#E0EEF1' },
   { id: 'literature', plural: 'Literature', single: 'Literature', color: '#6B4A2B', bg: '#F3EADF' },
   { id: 'library', plural: 'Library events', single: 'Library event', color: '#4D5B2A', bg: '#ECF0DE' },
@@ -80,4 +82,4 @@ export const categoryInfo = (id: Category): CategoryInfo => CATEGORIES.find((c) 
 export const DISCOVER_CHIPS: Category[] = ['concert', 'workout', 'art', 'community'];
 
 /** Event types shown under "Art" when tagging an event; the rest are under "Event type". */
-export const ART_CATEGORIES: Category[] = ['art', 'art_event', 'art_walk', 'museum_free_day', 'fashion', 'theater', 'dance', 'literature', 'poetry'];
+export const ART_CATEGORIES: Category[] = ['art', 'art_event', 'art_talk', 'art_class', 'art_walk', 'museum_free_day', 'fashion', 'theater', 'dance', 'literature', 'poetry'];
