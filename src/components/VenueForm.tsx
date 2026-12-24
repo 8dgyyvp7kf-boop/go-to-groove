@@ -8,8 +8,15 @@ import type { Venue } from '../types';
  * Adds a venue. The address is looked up so the venue has an exact map position.
  * A page with its own venue-type buttons passes them as typePicker (shown under the name) and the chosen type as venueType.
  */
-export default function VenueForm(props: { onSaved: (v: Venue) => void; onCancel?: () => void; typePicker?: ReactNode; venueType?: string }) {
-  const { onSaved, onCancel, typePicker } = props;
+export default function VenueForm(props: {
+  onSaved: (v: Venue) => void;
+  onCancel?: () => void;
+  typePicker?: ReactNode;
+  venueType?: string;
+  /** Called with a suggested venue's type when one is picked, so the page can select it. */
+  onSuggestedType?: (type: string) => void;
+}) {
+  const { onSaved, onCancel, typePicker, onSuggestedType } = props;
   const store = useStore();
   const [name, setName] = useState('');
   const [ownType, setType] = useState<string>(VENUE_TYPES[0]);
@@ -20,6 +27,31 @@ export default function VenueForm(props: { onSaved: (v: Venue) => void; onCancel
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const demo = store.mode === 'demo';
+  // Venues already on the site with a similar name, so people pick the same place instead of retyping it.
+  const [suggestions, setSuggestions] = useState<Venue[]>([]);
+  const [usedSuggestion, setUsedSuggestion] = useState(false);
+
+  useEffect(() => {
+    if (usedSuggestion || name.trim().length < 2) return setSuggestions([]);
+    let live = true;
+    const timer = setTimeout(() => {
+      store.findVenues(name).then((v) => live && setSuggestions(v)).catch(() => live && setSuggestions([]));
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [name, usedSuggestion, store]);
+
+  const pickSuggestion = (v: Venue) => {
+    setName(v.name);
+    setPicked({ address: v.address, lat: v.lat ?? 0, lng: v.lng ?? 0 } as Found);
+    setQuery(v.address);
+    setType(v.type);
+    onSuggestedType?.(v.type);
+    setSuggestions([]);
+    setUsedSuggestion(true);
+  };
 
   useEffect(() => {
     if (picked || query.trim().length < 4 || !canSearchPlaces()) return setResults([]);
@@ -56,7 +88,37 @@ export default function VenueForm(props: { onSaved: (v: Venue) => void; onCancel
   return (
     <div className="card stack" style={{ gap: 12 }}>
       <span style={{ fontSize: 15, fontWeight: 600 }}>Add a venue</span>
-      <label className="lbl">Venue name<input className="field" value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="lbl">
+        Venue name
+        <input
+          className="field"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setUsedSuggestion(false);
+          }}
+        />
+      </label>
+      {suggestions.length > 0 && (
+        <div className="stack" style={{ gap: 4 }}>
+          <span className="small">Already on Go to Groove? Tap it to use the same name and address:</span>
+          <ul className="stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 4 }} aria-label="Venues already listed">
+            {suggestions.map((v) => (
+              <li key={v.id}>
+                <button
+                  type="button"
+                  className="btn quiet"
+                  style={{ width: '100%', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', minHeight: 48, gap: 2 }}
+                  onClick={() => pickSuggestion(v)}
+                >
+                  <span style={{ fontWeight: 600, fontSize: 14 }}>{v.name}</span>
+                  <span className="small">{v.address}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {typePicker ?? (
         <label className="lbl">
           Type of venue

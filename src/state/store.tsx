@@ -139,6 +139,8 @@ export interface Store {
   /** Takes over listings added for an organizer before they joined, with the code from their invitation link. */
   claimOrganizer: (code: string) => Promise<Organizer>;
   addVenue: (v: { name: string; type: string; address: string; lat: number; lng: number }) => Promise<Venue>;
+  /** Venues already on the site that match a name or address, one per place (same name and address). */
+  findVenues: (text: string) => Promise<Venue[]>;
   saveEvent: (s: EventSeries, isNew: boolean) => Promise<EventSeries>;
   /** Prepares and stores an event's main image; returns the address to save as its imageUrl. */
   uploadEventImage: (file: File) => Promise<string>;
@@ -527,6 +529,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [organizer, merge],
   );
 
+  const findVenues = useCallback<Store['findVenues']>(
+    async (text) => {
+      const q = text.trim().toLowerCase();
+      if (q.length < 2) return [];
+      const found = isLive
+        ? await remote.findVenues(q)
+        : [...venues.values()].filter((v) => v.name.toLowerCase().includes(q) || v.address.toLowerCase().includes(q));
+      // Different organizers may have added the same place; show it once.
+      const seen = new Set<string>();
+      return found
+        .filter((v) => {
+          const key = `${v.name.trim().toLowerCase()}|${v.address.trim().toLowerCase()}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .slice(0, 6);
+    },
+    [venues],
+  );
+
   const uploadEventImage = useCallback<Store['uploadEventImage']>(
     async (file) => {
       const problem = imageProblem(file);
@@ -699,6 +722,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     becomeOrganizer,
     claimOrganizer,
     addVenue,
+    findVenues,
     saveEvent,
     uploadEventImage,
     setProfilePicture,
@@ -745,7 +769,7 @@ export function search(store: Store): Occurrence[] {
     .filter(
       (o) =>
         !q ||
-        [o.series.title, o.venue.name, o.venue.type, o.series.organizerName ?? '', ...o.series.genres, ...(o.series.venueTags ?? [])].some((s) => s.toLowerCase().includes(q)),
+        [o.series.title, o.venue.name, o.venue.address, o.venue.type, o.series.organizerName ?? '', ...o.series.genres, ...(o.series.venueTags ?? [])].some((s) => s.toLowerCase().includes(q)),
     )
     ;
   return q

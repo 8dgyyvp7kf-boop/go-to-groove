@@ -454,6 +454,14 @@ export async function addVenue(organizerId: string, v: { name: string; type: str
   return toVenue(row);
 }
 
+/** Venues already on the site whose name or address contains the text, for suggestions when adding a venue. */
+export async function findVenues(text: string): Promise<Venue[]> {
+  const q = text.replace(/[%_,()*]/g, ' ').trim();
+  if (q.length < 2) return [];
+  const rows = check(await db().from('venues').select('*').or(`name.ilike.%${q}%,address.ilike.%${q}%`).limit(20)) as VenueRow[];
+  return rows.map(toVenue);
+}
+
 /** Creates or updates a listing. New listings get their id from the database. */
 export async function saveEvent(organizerId: string, s: EventSeries, isNew: boolean): Promise<EventSeries> {
   const row = fromSeries(s, organizerId);

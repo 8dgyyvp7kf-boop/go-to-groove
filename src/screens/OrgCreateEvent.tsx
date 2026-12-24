@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../state/store';
 import { ART_CATEGORIES, CATEGORIES, GENRES, MAX_TYPE_TAGS, MAX_VENUE_TAGS, VENUE_TYPES, categoryInfo } from '../data/catalog';
@@ -46,10 +46,13 @@ export default function OrgCreateEvent() {
     else if (!full) set([...list, v]);
   };
   const [venueId, setVenueId] = useState(ex?.venueId ?? store.myVenues[0]?.id ?? '');
-  // A venue already chosen starts with its own type picked.
+  // A chosen venue starts with its own type picked; choosing another venue switches to its type.
+  const firstVenue = useRef(true);
   useEffect(() => {
     const v = store.myVenues.find((x) => x.id === venueId);
-    if (v && venueTags.length === 0 && VENUE_TAG_OPTIONS.includes(v.type)) setVenueTags([v.type]);
+    const keep = firstVenue.current && venueTags.length > 0; // an edited event keeps its saved venue types
+    firstVenue.current = false;
+    if (v && !keep) setVenueTags([v.type]);
   }, [venueId]);
   const [addingVenue, setAddingVenue] = useState(store.myVenues.length === 0);
   const [date, setDate] = useState(ex?.start ?? t);
@@ -236,7 +239,7 @@ export default function OrgCreateEvent() {
                   ))}
                 </select>
               </label>
-              <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setAddingVenue(true)}>+ Add another venue</button>
+              <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => { setAddingVenue(true); setVenueTags([]); }}>+ Add another venue</button>
             </>
           )}
           {!addingVenue && venueTypePicker}
@@ -244,7 +247,16 @@ export default function OrgCreateEvent() {
             <VenueForm
               typePicker={venueTypePicker}
               venueType={venueTags[0]}
-              onCancel={store.myVenues.length ? () => setAddingVenue(false) : undefined}
+              onSuggestedType={(t) => setVenueTags([t])}
+              onCancel={
+                store.myVenues.length
+                  ? () => {
+                      setAddingVenue(false);
+                      const v = store.myVenues.find((x) => x.id === venueId);
+                      if (v) setVenueTags([v.type]);
+                    }
+                  : undefined
+              }
               onSaved={(v) => {
                 setVenueId(v.id);
                 setAddingVenue(false);
