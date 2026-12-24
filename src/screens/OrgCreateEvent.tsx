@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../state/store';
 import { ART_CATEGORIES, CATEGORIES, GENRES, MAX_TYPE_TAGS, MAX_VENUE_TAGS, VENUE_TYPES, categoryInfo } from '../data/catalog';
@@ -21,9 +21,8 @@ type RepeatChoice = 'none' | Freq | 'multi';
 type EndChoice = 'never' | 'date' | 'count';
 const UNIT: Record<Freq, string> = { daily: 'day', weekly: 'week', yearly: 'year' };
 
-/** Venue types for tags, leaving out any that are already an event type (Theater), so nothing shows twice. */
-const TYPE_LABELS = new Set(CATEGORIES.map((c) => c.single.toLowerCase()));
-const VENUE_TAG_OPTIONS = VENUE_TYPES.filter((v) => !TYPE_LABELS.has(v.toLowerCase()));
+/** Venue types are picked in the Where section, apart from the event types, so Theater can be both. */
+const VENUE_TAG_OPTIONS = VENUE_TYPES;
 
 export default function OrgCreateEvent() {
   const store = useStore();
@@ -47,6 +46,11 @@ export default function OrgCreateEvent() {
     else if (!full) set([...list, v]);
   };
   const [venueId, setVenueId] = useState(ex?.venueId ?? store.myVenues[0]?.id ?? '');
+  // A venue already chosen starts with its own type picked.
+  useEffect(() => {
+    const v = store.myVenues.find((x) => x.id === venueId);
+    if (v && venueTags.length === 0) setVenueTags([v.type]);
+  }, [venueId]);
   const [addingVenue, setAddingVenue] = useState(store.myVenues.length === 0);
   const [date, setDate] = useState(ex?.start ?? t);
   const [startTime, setStartTime] = useState(ex?.startTime ?? '20:00');
@@ -82,6 +86,31 @@ export default function OrgCreateEvent() {
         ends: ends === 'date' ? { kind: 'date', date: until } : ends === 'count' ? { kind: 'count', count: times } : { kind: 'never' },
       }
     : undefined;
+
+  const venueTypePicker = (
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="between" style={{ alignItems: 'center' }}>
+        <span className="label">Type of venue · pick up to {MAX_VENUE_TAGS}</span>
+        <span className={`tag-count${venueCount >= MAX_VENUE_TAGS ? ' full' : ''}`}>{venueCount} of {MAX_VENUE_TAGS}</span>
+      </div>
+      <div className="chips">
+        {VENUE_TAG_OPTIONS.map((v) => {
+          const on = venueTags.includes(v);
+          const full = venueCount >= MAX_VENUE_TAGS;
+          return (
+            <Chip key={v} on={on} disabled={!on && full} onClick={() => toggle(venueTags, setVenueTags, v, full)}>
+              {v}
+            </Chip>
+          );
+        })}
+      </div>
+      {venueTags.includes('Private residence') && (
+        <div className="info" role="note">
+          The address is shown to everyone on your event page and map. Only list a home you're comfortable sharing publicly, or use a nearby meeting point.
+        </div>
+      )}
+    </div>
+  );
 
   const save = async (status: 'live' | 'draft') => {
     setError('');
@@ -161,34 +190,28 @@ export default function OrgCreateEvent() {
           <div className="stack" style={{ gap: 10 }}>
             <div className="tag-counter" role="status" aria-live="polite">
               <b>Tags</b>
-              <span className="tag-counts">
-                <span className={`tag-count${typeCount >= MAX_TYPE_TAGS ? ' full' : ''}`}>
-                  Types {typeCount} of {MAX_TYPE_TAGS}
-                </span>
-                <span className={`tag-count${venueCount >= MAX_VENUE_TAGS ? ' full' : ''}`}>
-                  Venues {venueCount} of {MAX_VENUE_TAGS}
-                </span>
+              <span className={`tag-count${typeCount >= MAX_TYPE_TAGS ? ' full' : ''}`}>
+                {typeCount} of {MAX_TYPE_TAGS} chosen
               </span>
             </div>
             <span className="small">
-              Help people find your event. Pick at least one art or event type (your first pick is the main one), up to {MAX_TYPE_TAGS} from music, art and event types in all, and up to {MAX_VENUE_TAGS} venue types.
+              Help people find your event. Pick up to {MAX_TYPE_TAGS} from music, art and event types, with at least one art or event type. Your first art or event type is the main one.
             </span>
             {(
               [
                 ['Music', GENRES.map((g) => [g, g] as const), genres, setGenres],
                 ['Art', ART_CATEGORIES.map((c) => [c, categoryInfo(c).single] as const), types, setTypes],
                 ['Event type', CATEGORIES.filter((c) => !ART_CATEGORIES.includes(c.id)).map((c) => [c.id, c.single] as const), types, setTypes],
-                ['Venue', VENUE_TAG_OPTIONS.map((v) => [v, v] as const), venueTags, setVenueTags],
               ] as [string, (readonly [string, string])[], string[], (v: string[]) => void][]
             ).map(([group, options, list, set]) => (
               <div key={group} className="stack" style={{ gap: 6 }}>
                 <span className="overline">
-                  {group} · {group === 'Venue' ? `up to ${MAX_VENUE_TAGS}` : `counts toward ${MAX_TYPE_TAGS}`}
+                  {group}
                 </span>
                 <div className="chips">
                   {options.map(([id, label]) => {
                     const on = list.includes(id);
-                    const full = group === 'Venue' ? venueCount >= MAX_VENUE_TAGS : typeCount >= MAX_TYPE_TAGS;
+                    const full = typeCount >= MAX_TYPE_TAGS;
                     return (
                       <Chip key={id} on={on} disabled={!on && full} onClick={() => toggle(list, set, id, full)}>
                         {label}
@@ -216,8 +239,11 @@ export default function OrgCreateEvent() {
               <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setAddingVenue(true)}>+ Add another venue</button>
             </>
           )}
+          {!addingVenue && venueTypePicker}
           {addingVenue && (
             <VenueForm
+              typePicker={venueTypePicker}
+              venueType={venueTags[0]}
               onCancel={store.myVenues.length ? () => setAddingVenue(false) : undefined}
               onSaved={(v) => {
                 setVenueId(v.id);
