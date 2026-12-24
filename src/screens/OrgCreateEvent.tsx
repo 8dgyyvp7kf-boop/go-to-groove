@@ -212,6 +212,12 @@ export default function OrgCreateEvent() {
                   {group}
                 </span>
                 <div className="chips">
+                  {/* Free! is the same as the "Free event" switch under Tickets, and doesn't count toward the limit. */}
+                  {group === 'Event type' && (
+                    <Chip on={free} onClick={() => setFree(!free)}>
+                      Free!
+                    </Chip>
+                  )}
                   {options.map(([id, label]) => {
                     const on = list.includes(id);
                     const full = typeCount >= MAX_TYPE_TAGS;

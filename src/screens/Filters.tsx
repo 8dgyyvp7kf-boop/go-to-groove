@@ -44,7 +44,7 @@ export default function Filters() {
           <Close />
         </button>
         <h1 style={{ fontSize: 20 }}>Filters</h1>
-        <button type="button" className="link-btn" onClick={() => set({ days: [t, addDays(t, 1)], maxMiles: 10, categories: [], genres: [], venueTypes: [], times: [] })}>
+        <button type="button" className="link-btn" onClick={() => set({ days: [t, addDays(t, 1)], maxMiles: 10, categories: [], genres: [], venueTypes: [], times: [], freeOnly: false })}>
           Clear all
         </button>
       </div>
@@ -114,6 +114,9 @@ export default function Filters() {
         </section>
         <section className="stack" style={{ gap: 12 }}>
           <h2>Event types</h2>
+          <div className="chips">
+            <Chip on={!!f.freeOnly} onClick={() => set({ freeOnly: !f.freeOnly })}>Free!</Chip>
+          </div>
           <MultiChips<Category>
             options={CATEGORIES.map((c) => c.id)}
             value={f.categories}

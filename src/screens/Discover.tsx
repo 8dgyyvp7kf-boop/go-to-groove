@@ -87,6 +87,7 @@ export default function Discover() {
       </div>
       <div className="chips scroll-x">
         <Chip on={f.categories.length === 0} onClick={() => setFilters({ categories: [] })}>All</Chip>
+        <Chip on={!!f.freeOnly} onClick={() => setFilters({ freeOnly: !f.freeOnly })}>Free!</Chip>
         {DISCOVER_CHIPS.map((c) => (
           <Chip key={c} on={single === c} onClick={() => setFilters({ categories: [c] })}>
             {categoryInfo(c).plural}

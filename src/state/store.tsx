@@ -29,6 +29,8 @@ export interface Filters {
   /** Empty means any time of day. */
   times: TimeOfDay[];
   query: string;
+  /** Only free events (the "Free!" button). */
+  freeOnly?: boolean;
 }
 
 export interface State {
@@ -766,6 +768,7 @@ export function search(store: Store): Occurrence[] {
     .filter((o) => !f.genres.length || (o.series.category !== 'concert' && !o.series.genres.length) || o.series.genres.some((g) => f.genres.includes(g)))
     .filter((o) => !f.venueTypes.length || [o.venue.type, ...(o.series.venueTags ?? [])].some((v) => f.venueTypes.includes(v)))
     .filter((o) => !f.times.length || f.times.includes(timeOfDay(o.series.startTime)))
+    .filter((o) => !f.freeOnly || o.series.free)
     .filter(
       (o) =>
         !q ||
