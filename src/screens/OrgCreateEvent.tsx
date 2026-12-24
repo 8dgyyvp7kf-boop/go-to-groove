@@ -21,8 +21,8 @@ type RepeatChoice = 'none' | Freq | 'multi';
 type EndChoice = 'never' | 'date' | 'count';
 const UNIT: Record<Freq, string> = { daily: 'day', weekly: 'week', yearly: 'year' };
 
-/** Venue types are picked in the Where section, apart from the event types, so Theater can be both. */
-const VENUE_TAG_OPTIONS = VENUE_TYPES;
+/** Venue-type buttons in the Where section. Theater is left out: it's already an art type under Tags. */
+const VENUE_TAG_OPTIONS = VENUE_TYPES.filter((v) => v !== 'Theater');
 
 export default function OrgCreateEvent() {
   const store = useStore();
@@ -49,7 +49,7 @@ export default function OrgCreateEvent() {
   // A venue already chosen starts with its own type picked.
   useEffect(() => {
     const v = store.myVenues.find((x) => x.id === venueId);
-    if (v && venueTags.length === 0) setVenueTags([v.type]);
+    if (v && venueTags.length === 0 && VENUE_TAG_OPTIONS.includes(v.type)) setVenueTags([v.type]);
   }, [venueId]);
   const [addingVenue, setAddingVenue] = useState(store.myVenues.length === 0);
   const [date, setDate] = useState(ex?.start ?? t);
