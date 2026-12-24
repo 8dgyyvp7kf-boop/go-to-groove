@@ -138,6 +138,15 @@ export interface FriendRequest {
   avatarUrl?: string;
 }
 
+/** A friend inviting this person to one date of an event. */
+export interface Invite {
+  id: string;
+  /** The occurrence key (event id @ date). */
+  key: string;
+  from: FriendRequest;
+  seen: boolean;
+}
+
 /** One date of a listing: what people search, save and go to. */
 export interface Occurrence {
   key: string;

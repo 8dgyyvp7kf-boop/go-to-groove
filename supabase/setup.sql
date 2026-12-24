@@ -606,3 +606,37 @@ alter table public.events add constraint events_extra_types_known check (extra_t
   'trivia', 'open_mic', 'game_night', 'drag', 'flea_market', 'movie',
   'art_walk', 'museum_free_day', 'library', 'art_talk', 'art_class'
 ]::text[]);
+
+-- 20261230000000_event_invites
+create table public.invites (
+  id uuid primary key default gen_random_uuid(),
+  sender uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  recipient uuid not null references public.profiles (id) on delete cascade,
+  event_id uuid not null references public.events (id) on delete cascade,
+  date date not null,
+  seen boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (sender, recipient, event_id, date),
+  check (sender <> recipient)
+);
+create index invites_recipient on public.invites (recipient, created_at desc);
+
+alter table public.invites enable row level security;
+
+create policy "see invites I sent or got" on public.invites for select to authenticated
+  using (sender = auth.uid() or recipient = auth.uid());
+create policy "invite my friends" on public.invites for insert to authenticated
+  with check (
+    sender = auth.uid()
+    and public.are_friends(sender, recipient)
+    and not public.is_blocked(sender, recipient)
+  );
+create policy "mark invites to me seen" on public.invites for update to authenticated
+  using (recipient = auth.uid()) with check (recipient = auth.uid());
+create policy "delete invites I sent or got" on public.invites for delete to authenticated
+  using (sender = auth.uid() or recipient = auth.uid());
+
+revoke all on public.invites from anon;
+revoke update on public.invites from authenticated;
+grant select, insert, delete on public.invites to authenticated;
+grant update (seen) on public.invites to authenticated;

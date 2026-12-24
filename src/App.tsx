@@ -21,6 +21,7 @@ const MapView = lazy(() => import('./screens/MapView'));
 const OrgDashboard = lazy(() => import('./screens/OrgDashboard'));
 const OrgSignup = lazy(() => import('./screens/OrgSignup'));
 const OrgCreateEvent = lazy(() => import('./screens/OrgCreateEvent'));
+const Flyer = lazy(() => import('./screens/Flyer'));
 
 /** People see the genre picker once, before anything else. */
 function NeedsOnboarding({ children }: { children: ReactNode }) {
@@ -57,6 +58,7 @@ export default function App() {
             <Route path="/filters" element={<Filters />} />
             <Route path="/map" element={<NeedsOnboarding><MapView /></NeedsOnboarding>} />
             <Route path="/event/:key" element={<EventDetail />} />
+            <Route path="/flyer/:key" element={<Flyer />} />
             <Route path="/saved" element={<Saved />} />
             <Route path="/friends" element={<Friends />} />
             <Route path="/friends/:id" element={<FriendList />} />

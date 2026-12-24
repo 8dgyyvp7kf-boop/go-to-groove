@@ -8,7 +8,8 @@ import { CSV_TEMPLATE, parseCsv, rowsToEvents } from '../lib/csv';
 import { Segmented } from '../components/ui';
 import PicturePicker from '../components/PicturePicker';
 import { initialsOf } from '../data/remote';
-import { Chevron, Plus, Repeat, Verified } from '../components/Icons';
+import { Chevron, Plus, Qr, Repeat, Share, Verified } from '../components/Icons';
+import { config } from '../lib/config';
 import type { DateStr, EventSeries } from '../types';
 
 type Tab = 'upcoming' | 'review' | 'drafts' | 'past';
@@ -27,6 +28,15 @@ export default function OrgDashboard() {
   if (!organizer) return <Navigate to="/org/signup" replace />;
 
   const upcomingDates = (e: EventSeries) => datesBetween(e, t, addDays(t, HORIZON));
+  // Share the next date of an event: the phone's share menu, or a copied link on a computer.
+  const [shared, setShared] = useState<string | null>(null);
+  const shareEvent = async (e: EventSeries, date: DateStr) => {
+    const url = `${config.siteUrl}/event/${encodeURIComponent(`${e.id}@${date}`)}`;
+    const text = `${e.title}, ${formatShort(date)} at ${store.venue(e.venueId)?.name ?? ''}`.trim();
+    if (navigator.share) return navigator.share({ title: e.title, text, url }).catch(() => {});
+    await navigator.clipboard?.writeText(`${text} ${url}`);
+    setShared(e.id);
+  };
   const lists: Record<Tab, EventSeries[]> = {
     upcoming: myEvents.filter((e) => e.status === 'live' && upcomingDates(e).length > 0),
     review: myEvents.filter((e) => e.status === 'imported'),
@@ -157,6 +167,21 @@ export default function OrgDashboard() {
                 </div>
                 <Link to={`/org/event/${encodeURIComponent(e.id)}`} className="link-btn" style={{ flex: 'none' }}>Edit</Link>
               </div>
+
+              {tab === 'upcoming' && dates[0] && (
+                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" className="btn quiet" style={{ flex: 1, fontSize: 14, minHeight: 44 }} onClick={() => shareEvent(e, dates[0])}>
+                    <Share size={16} /> Share
+                  </button>
+                  <Link className="btn quiet" style={{ flex: 1, fontSize: 14, minHeight: 44 }} to={`/flyer/${encodeURIComponent(`${e.id}@${dates[0]}`)}`}>
+                    <Qr size={16} /> Flyer &amp; QR
+                  </Link>
+                  <Link className="btn quiet" style={{ flex: 1, fontSize: 14, minHeight: 44 }} to={`/event/${encodeURIComponent(`${e.id}@${dates[0]}`)}`}>
+                    View page
+                  </Link>
+                </div>
+              )}
+              {shared === e.id && <span className="small" role="status">Link copied. Paste it into a message, post or email.</span>}
 
               {(tab === 'review' || tab === 'drafts') && (
                 <button type="button" className="btn primary" onClick={() => change(e, { status: 'live' })}>

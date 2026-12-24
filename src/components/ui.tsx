@@ -4,6 +4,7 @@ import type { Friend, Occurrence } from '../types';
 import { categoryInfo } from '../data/catalog';
 import { formatShort, formatTime } from '../lib/dates';
 import { Bookmark, Compass, MapIcon, People } from './Icons';
+import { useStore } from '../state/store';
 
 export function Chip(props: { on: boolean; onClick: () => void; children: ReactNode; label?: string; role?: 'radio'; disabled?: boolean }) {
   const { on, onClick, children, label, role, disabled } = props;
@@ -102,9 +103,14 @@ export function Avatar({ f, size = 40 }: { f: Pick<Friend, 'initials' | 'color' 
 }
 
 export function BottomNav() {
-  const item = (to: string, label: string, icon: ReactNode) => (
+  // A dot on Friends while a friend's invite hasn't been looked at.
+  const newInvites = useStore().invites.filter((i) => !i.seen).length;
+  const item = (to: string, label: string, icon: ReactNode, dot = 0) => (
     <NavLink to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
-      {icon}
+      <span style={{ position: 'relative', display: 'inline-flex' }}>
+        {icon}
+        {dot > 0 && <span className="nav-dot" aria-label={`${dot} new invitation${dot === 1 ? '' : 's'}`} />}
+      </span>
       {label}
     </NavLink>
   );
@@ -113,7 +119,7 @@ export function BottomNav() {
       {item('/', 'Discover', <Compass />)}
       {item('/map', 'Map', <MapIcon />)}
       {item('/saved', 'Saved', <Bookmark />)}
-      {item('/friends', 'Friends', <People />)}
+      {item('/friends', 'Friends', <People />, newInvites)}
     </nav>
   );
 }

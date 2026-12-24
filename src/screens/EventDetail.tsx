@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { config } from '../lib/config';
@@ -11,7 +11,8 @@ import { walkingMinutes } from '../lib/geo';
 import { downloadIcs } from '../lib/ics';
 import { Avatar, Chip, Empty } from '../components/ui';
 import HostedBy from '../components/HostedBy';
-import { Back, Bell, Calendar, Check, Chevron, Flag, Navigate, Pin, Repeat, Share, Star } from '../components/Icons';
+import { Back, Bell, Calendar, Check, Chevron, Flag, Navigate, People, Pin, Qr, Repeat, Share, Star } from '../components/Icons';
+import InviteToEvent from '../components/InviteToEvent';
 import type { Plan, Reminder } from '../types';
 
 const REMINDERS: [Reminder, string][] = [
@@ -31,6 +32,10 @@ export default function EventDetail() {
   const o = occurrence(decodeURIComponent(key));
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState('');
+  const [inviting, setInviting] = useState(false);
+  const decodedKey = decodeURIComponent(key);
+  // Links and QR codes can be opened from anywhere: load the listing if it isn't here yet.
+  useEffect(() => store.ensureEvent(decodedKey), [decodedKey, store.ensureEvent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!o) {
     return (
@@ -224,7 +229,16 @@ export default function EventDetail() {
             <Share size={18} />
             Share
           </button>
+          <button type="button" className="btn quiet" style={{ fontSize: 14 }} onClick={() => setInviting(!inviting)} aria-expanded={inviting}>
+            <People size={18} />
+            Invite friends
+          </button>
+          <Link className="btn quiet" style={{ fontSize: 14 }} to={`/flyer/${encodeURIComponent(o.key)}`}>
+            <Qr size={18} />
+            Flyer &amp; QR code
+          </Link>
         </div>
+        {inviting && <InviteToEvent o={o} onClose={() => setInviting(false)} />}
 
         {o.series.source === 'ticketmaster' && <span className="small">Listing from Ticketmaster. Tickets are sold on their site.</span>}
         {store.mode === 'live' && (

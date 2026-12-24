@@ -3,7 +3,7 @@
 import { db } from '../lib/supabase';
 import { lastDate } from '../lib/recurrence';
 import { MAX_TYPE_TAGS, MAX_VENUE_TAGS } from './catalog';
-import type { Category, DateStr, EventSeries, Friend, FriendRequest, Organizer, Plan, Recurrence, Reminder, Venue } from '../types';
+import type { Category, DateStr, EventSeries, Friend, FriendRequest, Invite, Organizer, Plan, Recurrence, Reminder, Venue } from '../types';
 
 export interface VenueRow {
   id: string;
@@ -286,12 +286,17 @@ export interface FriendsData {
   requests: FriendRequest[];
   /** People this person has asked, who haven't answered yet. */
   sent: FriendRequest[];
+  /** Friends' invites to events, newest first. */
+  invites: Invite[];
 }
 
 export async function friendsData(userId: string): Promise<FriendsData> {
   const links = check(await db().from('friendships').select('*')) as FriendshipRow[];
   const otherIds = links.map((l) => (l.requester === userId ? l.addressee : l.requester));
-  if (!otherIds.length) return { friends: [], requests: [], sent: [] };
+  if (!otherIds.length) return { friends: [], requests: [], sent: [], invites: [] };
+  const inviteRows = check(
+    await db().from('invites').select('id, sender, event_id, date, seen').eq('recipient', userId).order('created_at', { ascending: false }).limit(50),
+  ) as { id: string; sender: string; event_id: string; date: string; seen: boolean }[];
   const profiles = (check(await db().from('profiles').select('*').in('id', otherIds)) as ProfileRow[]).map(toProfile);
   const byId = new Map(profiles.map((p) => [p.id, p]));
   const accepted = links.filter((l) => l.status === 'accepted').map((l) => (l.requester === userId ? l.addressee : l.requester));
@@ -318,6 +323,10 @@ export async function friendsData(userId: string): Promise<FriendsData> {
     friends,
     requests: links.filter((l) => l.status === 'pending' && l.addressee === userId).map((l) => asRequest(l.requester)).filter((x): x is FriendRequest => Boolean(x)),
     sent: links.filter((l) => l.status === 'pending' && l.requester === userId).map((l) => asRequest(l.addressee)).filter((x): x is FriendRequest => Boolean(x)),
+    invites: inviteRows.flatMap((r) => {
+      const from = asRequest(r.sender);
+      return from ? [{ id: r.id, key: planKey(r), from, seen: r.seen }] : [];
+    }),
   };
 }
 
@@ -452,6 +461,21 @@ export async function organizerListings(organizerId: string): Promise<Listings> 
 export async function addVenue(organizerId: string, v: { name: string; type: string; address: string; lat: number; lng: number }): Promise<Venue> {
   const row = check(await db().from('venues').insert({ organizer_id: organizerId, ...v }).select().single()) as VenueRow;
   return toVenue(row);
+}
+
+/** Invites friends to one date of an event. Friends already invited to it are skipped. */
+export async function sendInvites(userId: string, eventId: string, date: DateStr, friendIds: string[]): Promise<void> {
+  if (!friendIds.length) return;
+  const rows = friendIds.map((recipient) => ({ sender: userId, recipient, event_id: eventId, date }));
+  check(await db().from('invites').upsert(rows, { onConflict: 'sender,recipient,event_id,date', ignoreDuplicates: true }));
+}
+
+export async function markInvitesSeen(ids: string[]): Promise<void> {
+  if (ids.length) check(await db().from('invites').update({ seen: true }).in('id', ids));
+}
+
+export async function deleteInvite(id: string): Promise<void> {
+  check(await db().from('invites').delete().eq('id', id));
 }
 
 /** Venues already on the site whose name or address contains the text, for suggestions when adding a venue. */

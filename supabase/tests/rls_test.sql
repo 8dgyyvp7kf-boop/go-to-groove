@@ -135,6 +135,39 @@ insert into reports (event_id, reason) values ('30000000-0000-0000-0000-00000000
 select pg_temp.check((select count(*) from reports) = 0, 'reports are not readable by members');
 reset role;
 
+-- Invites: B invites friend A to an event; C (not a friend) can't be invited and can't see it.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+insert into invites (recipient, event_id, date) values ('00000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-000000000001', '2026-12-24');
+select pg_temp.check((select count(*) from invites) = 1, 'friends can be invited to an event');
+do $$ begin
+  insert into invites (recipient, event_id, date) values ('00000000-0000-0000-0000-00000000000c', '30000000-0000-0000-0000-000000000001', '2026-12-24');
+  raise exception 'FAILED: invited a non-friend';
+exception when insufficient_privilege then raise notice 'ok: only friends can be invited';
+end $$;
+do $$ begin
+  insert into invites (sender, recipient, event_id, date) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-000000000001', '2026-12-25');
+  raise exception 'FAILED: sent an invite as someone else';
+exception when insufficient_privilege then raise notice 'ok: cannot send invites as someone else';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check((select count(*) from invites where recipient = auth.uid()) = 1, 'the friend sees the invite');
+update invites set seen = true;
+select pg_temp.check((select seen from invites), 'the friend can mark it seen');
+do $$ begin
+  update invites set date = '2027-01-01';
+  raise exception 'FAILED: changed an invite date';
+exception when insufficient_privilege then raise notice 'ok: invites cannot be rewritten';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check((select count(*) from invites) = 0, 'others cannot see invites');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+delete from invites;
+select pg_temp.check((select count(*) from invites) = 0, 'the friend can delete the invite');
+reset role;
+
 -- C deletes their account; A deleting theirs removes their events too.
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select delete_my_account();

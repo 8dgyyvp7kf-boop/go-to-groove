@@ -3,7 +3,7 @@
 // - demo: no database. Real Los Angeles listings (src/data/losAngeles.ts); friends and organizer made up.
 // Screens use the same store either way.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Category, DateStr, EventSeries, Friend, FriendRequest, Occurrence, Organizer, Place, Plan, Reminder, Venue } from '../types';
+import type { Category, DateStr, EventSeries, Friend, FriendRequest, Invite, Occurrence, Organizer, Place, Plan, Reminder, Venue } from '../types';
 import { addDays, timeOfDay, today, type TimeOfDay } from '../lib/dates';
 import { datesBetween } from '../lib/recurrence';
 import { relativeMiles } from '../lib/geo';
@@ -133,6 +133,14 @@ export interface Store {
   sendRequest: (handle: string) => Promise<string>;
   removeFriend: (id: string) => Promise<void>;
   blockPerson: (id: string) => Promise<void>;
+  /** Makes sure a listing is loaded (for links and QR codes opened from anywhere). */
+  ensureEvent: (key: string) => void;
+  /** Friends' invites to events. */
+  invites: Invite[];
+  /** Invites friends to one date of an event (by its key). */
+  sendInvites: (key: string, friendIds: string[]) => Promise<void>;
+  markInvitesSeen: () => Promise<void>;
+  dismissInvite: (id: string) => Promise<void>;
 
   organizer: Organizer | null;
   myVenues: Venue[];
@@ -185,7 +193,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null);
   const [remoteEvents, setRemoteEvents] = useState<Map<string, EventSeries>>(new Map());
   const [remoteVenues, setRemoteVenues] = useState<Map<string, Venue>>(new Map());
-  const [social, setSocial] = useState<remote.FriendsData>({ friends: [], requests: [], sent: [] });
+  const [social, setSocial] = useState<remote.FriendsData>({ friends: [], requests: [], sent: [], invites: [] });
   const [organizer, setOrganizer] = useState<Organizer | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -248,7 +256,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) {
       synced.current = null;
-      setSocial({ friends: [], requests: [], sent: [] });
+      setSocial({ friends: [], requests: [], sent: [], invites: [] });
       setOrganizer(null);
       return;
     }
@@ -360,12 +368,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const requested = useRef(new Set<string>());
   useEffect(() => {
     if (!isLive) return;
-    const keys = [...Object.keys(state.plans), ...social.friends.flatMap((f) => Object.keys(f.plans))];
+    const keys = [...Object.keys(state.plans), ...social.friends.flatMap((f) => Object.keys(f.plans)), ...social.invites.map((i) => i.key)];
     const missing = [...new Set(keys.map((k) => parseKey(k).seriesId))].filter((id) => !remoteEvents.has(id) && !requested.current.has(id));
     if (!missing.length) return;
     missing.forEach((id) => requested.current.add(id));
     remote.eventsById(missing).then(merge).catch(fail);
-  }, [state.plans, social.friends, remoteEvents, merge, fail]);
+  }, [state.plans, social.friends, social.invites, remoteEvents, merge, fail]);
 
   // ---------------------------------------------------------------------------
   // Listings, either mode
@@ -474,6 +482,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [userId, loadSocial],
   );
+
+  const ensureEvent = useCallback<Store['ensureEvent']>(
+    (key) => {
+      if (!isLive) return;
+      const id = parseKey(key).seriesId;
+      if (!/^[0-9a-f-]{36}$/i.test(id) || remoteEvents.has(id) || requested.current.has(id)) return;
+      requested.current.add(id);
+      remote.eventsById([id]).then(merge).catch(fail);
+    },
+    [remoteEvents, merge, fail],
+  );
+
+  const sendInvites = useCallback<Store['sendInvites']>(
+    async (key, friendIds) => {
+      if (!isLive) return; // The preview has no real friends to send to.
+      if (!userId) throw new Error('Sign in to invite friends.');
+      const { seriesId, date } = parseKey(key);
+      await remote.sendInvites(userId, seriesId, date, friendIds);
+    },
+    [userId],
+  );
+
+  const markInvitesSeen = useCallback(async () => {
+    const unseen = social.invites.filter((i) => !i.seen).map((i) => i.id);
+    if (!isLive || !unseen.length) return;
+    setSocial((s) => ({ ...s, invites: s.invites.map((i) => ({ ...i, seen: true })) }));
+    await remote.markInvitesSeen(unseen).catch(() => {});
+  }, [social.invites]);
+
+  const dismissInvite = useCallback(async (id: string) => {
+    if (!isLive) return;
+    setSocial((s) => ({ ...s, invites: s.invites.filter((i) => i.id !== id) }));
+    await remote.deleteInvite(id);
+  }, []);
 
   const blockPerson = useCallback(
     async (id: string) => {
@@ -717,6 +759,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     answerRequest,
     sendRequest,
     removeFriend,
+    ensureEvent,
+    invites: social.invites,
+    sendInvites,
+    markInvitesSeen,
+    dismissInvite,
     blockPerson,
     organizer: theOrganizer,
     myVenues,

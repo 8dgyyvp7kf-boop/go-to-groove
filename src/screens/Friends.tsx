@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { parseKey, useStore } from '../state/store';
 import { formatShort, formatTime, today } from '../lib/dates';
@@ -14,6 +14,12 @@ export default function Friends() {
   const [handle, setHandle] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  // Friends' invites to upcoming events. Opening this tab marks them seen.
+  const invites = store.invites.filter((i) => parseKey(i.key).date >= t);
+  const [newIds] = useState(() => new Set(store.invites.filter((i) => !i.seen).map((i) => i.id)));
+  useEffect(() => {
+    if (store.invites.some((i) => !i.seen)) store.markInvitesSeen();
+  }, [store.invites]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = async (e: FormEvent) => {
     e.preventDefault();
@@ -68,6 +74,32 @@ export default function Friends() {
   return (
     <Screen>
       <h1>Friends</h1>
+      {invites.length > 0 && (
+        <section className="stack" style={{ gap: 8 }}>
+          <h2>Invitations</h2>
+          {invites.map((i) => {
+            const o = occurrence(i.key);
+            return (
+              <div key={i.id} className="card row" style={{ gap: 12, alignItems: 'center' }}>
+                <Avatar f={i.from} size={40} />
+                <Link to={`/event/${encodeURIComponent(i.key)}`} className="stack" style={{ flex: 1, minWidth: 0, gap: 2, textDecoration: 'none', color: 'inherit' }}>
+                  <span style={{ fontSize: 14 }}>
+                    <strong>{i.from.name.split(' ')[0]}</strong> invited you{(newIds.has(i.id) || !i.seen) && <span className="status" style={{ marginLeft: 6, color: 'var(--accent)' }}>New</span>}
+                  </span>
+                  <span style={{ fontWeight: 600 }}>{o ? o.series.title : 'An event'}</span>
+                  <span className="small">
+                    {formatShort(parseKey(i.key).date)}
+                    {o ? ` · ${formatTime(o.series.startTime)} · ${o.venue.name}` : ''}
+                  </span>
+                </Link>
+                <button type="button" className="icon-btn" aria-label="Dismiss invitation" onClick={() => store.dismissInvite(i.id).catch(() => {})}>
+                  ✕
+                </button>
+              </div>
+            );
+          })}
+        </section>
+      )}
       <InviteFriends handle={myHandle} />
       <section className="stack">
         <form className="row" onSubmit={add} style={{ gap: 8 }}>
