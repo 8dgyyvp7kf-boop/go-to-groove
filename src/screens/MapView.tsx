@@ -21,6 +21,9 @@ export default function MapView() {
   // One pin per venue: the nearest-soonest event there.
   const pins = results.filter((o, i) => results.findIndex((x) => x.venue.id === o.venue.id) === i);
   const sel = pins[Math.min(picked, pins.length - 1)];
+  // A name search shows every upcoming date of what matched; the map zooms to fit them.
+  const searching = f.query.trim() !== '';
+  const hereCount = sel ? results.filter((o) => o.venue.id === sel.venue.id).length : 0;
   if (store.mode === 'live' && !store.state.location) return <Navigate to="/" replace />;
   const center = store.state.location ?? LA_CENTER;
   const real = store.mode === 'demo' || Boolean(store.state.location);
@@ -33,7 +36,7 @@ export default function MapView() {
       <div className="map">
         {real ? (
           <Suspense fallback={null}>
-            <RealMap center={center} maxMiles={f.maxMiles} pins={pins} selected={Math.min(picked, pins.length - 1)} onPick={setPicked} />
+            <RealMap center={center} maxMiles={f.maxMiles} fitPins={searching} pins={pins} selected={Math.min(picked, pins.length - 1)} onPick={setPicked} />
           </Suspense>
         ) : (
         <>
@@ -88,7 +91,8 @@ export default function MapView() {
         <div className="grabber" aria-hidden="true" />
         <div className="between">
           <span style={{ fontFamily: 'var(--display)', fontSize: 17, fontWeight: 600 }}>
-            {results.length} {results.length === 1 ? 'event' : 'events'} within {f.maxMiles} mi
+            {results.length} {results.length === 1 ? 'event' : 'events'}
+            {searching ? ` · ${pins.length} ${pins.length === 1 ? 'place' : 'places'}, all dates` : ` within ${f.maxMiles} mi`}
           </span>
           <span className="small">Tap a pin</span>
         </div>
@@ -108,7 +112,13 @@ export default function MapView() {
             </span>
             <Chevron size={20} />
           </Link>
-        ) : (
+        ) : null}
+        {sel && hereCount > 1 && (
+          <Link to="/" className="small" style={{ fontWeight: 600 }}>
+            {hereCount} events at {sel.venue.name}. See them all in the list
+          </Link>
+        )}
+        {sel ? null : (
           <p className="muted" style={{ margin: 0 }}>No events here. Try more days or a wider distance.</p>
         )}
       </div>

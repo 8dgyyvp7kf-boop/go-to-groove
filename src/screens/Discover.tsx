@@ -3,7 +3,7 @@ import { LOAD_MILES, search, useStore } from '../state/store';
 import { CATEGORIES, DISCOVER_CHIPS, categoryInfo } from '../data/catalog';
 import { monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday } from '../lib/dates';
 import { Chip, Empty, EventCard, Screen } from '../components/ui';
-import { Person, Pin, Plus, Search, Sliders } from '../components/Icons';
+import { MapIcon, Person, Pin, Plus, Search, Sliders } from '../components/Icons';
 import LocationPicker from '../components/LocationPicker';
 
 export default function Discover() {
@@ -102,6 +102,11 @@ export default function Discover() {
           {searching ? `Up to ${LOAD_MILES} mi` : `Within ${f.maxMiles} mi`}{extraFilters ? ` · ${extraFilters} more` : ''}
         </Link>
       </div>
+      {results.length > 0 && (
+        <Link to="/map" className="btn quiet" style={{ fontSize: 14, minHeight: 44 }}>
+          <MapIcon size={18} /> See {results.length === 1 ? 'it' : `all ${results.length}`} on the map
+        </Link>
+      )}
       <div className="stack">
         {results.map((o) => (
           <EventCard

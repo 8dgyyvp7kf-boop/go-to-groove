@@ -13,12 +13,14 @@ maplibregl.setWorkerUrl(workerUrl);
 interface Props {
   center: Place;
   maxMiles: number;
+  /** Zoom to fit the pins instead of the distance circle (for name searches, which reach further). */
+  fitPins?: boolean;
   pins: Occurrence[];
   selected: number;
   onPick: (i: number) => void;
 }
 
-export default function RealMap({ center, maxMiles, pins, selected, onPick }: Props) {
+export default function RealMap({ center, maxMiles, fitPins, pins, selected, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
@@ -51,14 +53,22 @@ export default function RealMap({ center, maxMiles, pins, selected, onPick }: Pr
     // The map is rebuilt only when the search location changes.
   }, [center.lat, center.lng]);
 
-  // Show the whole search radius.
+  // Show the whole search radius, or for a name search every result.
+  const pinSpots = pins.filter((o) => o.venue.lat !== undefined && o.venue.lng !== undefined).map((o) => [o.venue.lng!, o.venue.lat!] as [number, number]);
+  const pinKey = fitPins ? pinSpots.map((p) => p.join(',')).join(';') : '';
   useEffect(() => {
     const m = map.current;
     if (!m) return;
+    if (fitPins && pinSpots.length) {
+      const lngs = pinSpots.map((p) => p[0]);
+      const lats = pinSpots.map((p) => p[1]);
+      m.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: 130, bottom: 70, left: 50, right: 60 }, maxZoom: 14, duration: 0 });
+      return;
+    }
     const dLat = maxMiles / 69;
     const dLng = maxMiles / (69 * Math.cos((center.lat * Math.PI) / 180));
     m.fitBounds([[center.lng - dLng, center.lat - dLat], [center.lng + dLng, center.lat + dLat]], { padding: { top: 80, bottom: 40, left: 20, right: 20 }, duration: 0 });
-  }, [center.lat, center.lng, maxMiles]);
+  }, [center.lat, center.lng, maxMiles, fitPins, pinKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pins.
   useEffect(() => {
