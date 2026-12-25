@@ -71,7 +71,7 @@ export function Tag({ occurrence }: { occurrence: Occurrence }) {
 
 export function EventCard({ o, extra }: { o: Occurrence; extra?: ReactNode }) {
   return (
-    <Link to={`/event/${encodeURIComponent(o.key)}`} className="card event-card">
+    <Link to={`/event/${o.key}`} className="card event-card">
       <div className="when">
         <span className="day">
           {formatShort(o.date).split(', ')[0]}

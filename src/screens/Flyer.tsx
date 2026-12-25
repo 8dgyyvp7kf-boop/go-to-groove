@@ -15,7 +15,7 @@ export default function Flyer() {
   const navigate = useNavigate();
   const decoded = decodeURIComponent(key);
   const o = store.occurrence(decoded);
-  const url = `${config.siteUrl}/event/${encodeURIComponent(decoded)}`;
+  const url = `${config.siteUrl}/event/${decoded}`;
   const [svg, setSvg] = useState('');
   const [png, setPng] = useState('');
 

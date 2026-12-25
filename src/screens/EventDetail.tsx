@@ -36,6 +36,15 @@ export default function EventDetail() {
   const decodedKey = decodeURIComponent(key);
   // Links and QR codes can be opened from anywhere: load the listing if it isn't here yet.
   useEffect(() => store.ensureEvent(decodedKey), [decodedKey, store.ensureEvent]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pageTitle = o ? `${o.series.title} · ${formatLong(o.date)} · ${o.venue.name}` : '';
+  useEffect(() => {
+    if (!pageTitle) return;
+    const before = document.title;
+    document.title = pageTitle;
+    return () => {
+      document.title = before;
+    };
+  }, [pageTitle]);
 
   if (!o) {
     return (
@@ -66,7 +75,7 @@ export default function EventDetail() {
   const names = (fs: typeof friends) => fs.map((f) => f.name.split(' ')[0]).join(' and ');
   const upcoming = o.series.recurrence ? datesBetween(o.series, addDays(o.date, 1), addDays(o.date, 400)).slice(0, 3) : [];
 
-  const url = `${config.siteUrl}/event/${encodeURIComponent(o.key)}`;
+  const url = `${config.siteUrl}/event/${o.key}`;
   const share = async () => {
     const text = `${o.series.title}, ${formatShort(o.date)} at ${o.venue.name}`;
     if (navigator.share) await navigator.share({ title: o.series.title, text, url }).catch(() => {});

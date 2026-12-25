@@ -31,7 +31,7 @@ export default function OrgDashboard() {
   // Share the next date of an event: the phone's share menu, or a copied link on a computer.
   const [shared, setShared] = useState<string | null>(null);
   const shareEvent = async (e: EventSeries, date: DateStr) => {
-    const url = `${config.siteUrl}/event/${encodeURIComponent(`${e.id}@${date}`)}`;
+    const url = `${config.siteUrl}/event/${e.id}@${date}`;
     const text = `${e.title}, ${formatShort(date)} at ${store.venue(e.venueId)?.name ?? ''}`.trim();
     if (navigator.share) return navigator.share({ title: e.title, text, url }).catch(() => {});
     await navigator.clipboard?.writeText(`${text} ${url}`);
@@ -165,7 +165,7 @@ export default function OrgDashboard() {
                   </span>
                   <span className="small">{store.venue(e.venueId)?.name}</span>
                 </div>
-                <Link to={`/org/event/${encodeURIComponent(e.id)}`} className="link-btn" style={{ flex: 'none' }}>Edit</Link>
+                <Link to={`/org/event/${e.id}`} className="link-btn" style={{ flex: 'none' }}>Edit</Link>
               </div>
 
               {tab === 'upcoming' && dates[0] && (
@@ -176,7 +176,7 @@ export default function OrgDashboard() {
                   <Link className="btn quiet" style={{ flex: 1, fontSize: 14, minHeight: 44 }} to={`/flyer/${encodeURIComponent(`${e.id}@${dates[0]}`)}`}>
                     <Qr size={16} /> Flyer &amp; QR
                   </Link>
-                  <Link className="btn quiet" style={{ flex: 1, fontSize: 14, minHeight: 44 }} to={`/event/${encodeURIComponent(`${e.id}@${dates[0]}`)}`}>
+                  <Link className="btn quiet" style={{ flex: 1, fontSize: 14, minHeight: 44 }} to={`/event/${e.id}@${dates[0]}`}>
                     View page
                   </Link>
                 </div>

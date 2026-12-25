@@ -82,7 +82,7 @@ export default function Friends() {
             return (
               <div key={i.id} className="card row" style={{ gap: 12, alignItems: 'center' }}>
                 <Avatar f={i.from} size={40} />
-                <Link to={`/event/${encodeURIComponent(i.key)}`} className="stack" style={{ flex: 1, minWidth: 0, gap: 2, textDecoration: 'none', color: 'inherit' }}>
+                <Link to={`/event/${i.key}`} className="stack" style={{ flex: 1, minWidth: 0, gap: 2, textDecoration: 'none', color: 'inherit' }}>
                   <span style={{ fontSize: 14 }}>
                     <strong>{i.from.name.split(' ')[0]}</strong> invited you{(newIds.has(i.id) || !i.seen) && <span className="status" style={{ marginLeft: 6, color: 'var(--accent)' }}>New</span>}
                   </span>
@@ -142,7 +142,7 @@ export default function Friends() {
         <h2 className="overline">Friends are saving</h2>
         {feed.length === 0 && <p className="small">When friends save events, they show up here.</p>}
         {feed.map(({ o, fs, key }) => (
-          <Link key={key} to={`/event/${encodeURIComponent(key)}`} className="card stack" style={{ textDecoration: 'none', gap: 8 }}>
+          <Link key={key} to={`/event/${key}`} className="card stack" style={{ textDecoration: 'none', gap: 8 }}>
             <span className="row" style={{ gap: 8 }}>
               <span className="avatars">{fs.slice(0, 3).map((f) => <Avatar key={f.id} f={f} size={26} />)}</span>
               <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>{who(fs, key)}</span>

@@ -97,7 +97,7 @@ export default function MapView() {
           <span className="small">Tap a pin</span>
         </div>
         {sel ? (
-          <Link to={`/event/${encodeURIComponent(sel.key)}`} className="card row" style={{ textDecoration: 'none', padding: 12, gap: 14 }}>
+          <Link to={`/event/${sel.key}`} className="card row" style={{ textDecoration: 'none', padding: 12, gap: 14 }}>
             <span className="avatar" style={{ width: 44, height: 44, background: categoryInfo(sel.series.category).color, border: 0 }}>
               {pins.indexOf(sel) + 1}
             </span>

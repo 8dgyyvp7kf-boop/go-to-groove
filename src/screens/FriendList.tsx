@@ -62,7 +62,7 @@ export default function FriendList() {
             const mine = state.plans[o.key];
             return (
               <div key={o.key} className="card row" style={{ padding: '12px 8px 12px 14px' }}>
-                <Link to={`/event/${encodeURIComponent(o.key)}`} className="stack" style={{ flex: 1, minWidth: 0, gap: 4, textDecoration: 'none' }}>
+                <Link to={`/event/${o.key}`} className="stack" style={{ flex: 1, minWidth: 0, gap: 4, textDecoration: 'none' }}>
                   <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>{formatShort(o.date)} · {formatTime(o.series.startTime)}</span>
                   <span style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.25 }}>{o.series.title}</span>
                   <span className="muted">{o.venue.name} · {o.miles.toFixed(1)} mi from you</span>
