@@ -3,10 +3,10 @@
 //   VITE_SUPABASE_URL=... VITE_SUPABASE_ANON_KEY=... VITE_SITE_URL=https://gotogroove.com npx tsx scripts/prerender.ts
 //
 // It writes, into dist/:
-// - event/<id>@<date>/index.html for every upcoming date of every live listing (next DAYS days), each with
+// - event/<id>@<date>.html for every upcoming date of every live listing (next DAYS days), each with
 //   its own title, description, share preview, Google event details (schema.org Event) and readable text.
 //   GitHub Pages then answers those addresses with "200 OK" instead of "not found".
-// - index.html copies for the app's other screens, so they load with "200 OK" too.
+// - <screen>.html copies for the app's other screens, so they load with "200 OK" too.
 // - sitemap.xml and robots.txt.
 // - 404.html, the app itself, for every other address.
 // Without the Supabase settings it uses the sample Los Angeles listings.
@@ -247,8 +247,10 @@ const SCREENS: { path: string; title: string; index?: boolean }[] = [
   { path: '/org/new', title: 'New event · Go to Groove' },
 ];
 
+// "/event/x" is written as event/x.html: GitHub Pages serves that at /event/x with no redirect
+// (a folder with index.html would redirect to /event/x/ first).
 function write(path: string, html: string) {
-  const file = join(DIST, path, 'index.html');
+  const file = join(DIST, `${path}.html`);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);
 }
