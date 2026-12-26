@@ -13,6 +13,7 @@ import { Avatar, Chip, Empty } from '../components/ui';
 import HostedBy from '../components/HostedBy';
 import { Back, Bell, Calendar, Check, Chevron, Flag, Navigate, People, Pin, Qr, Repeat, Share, Star } from '../components/Icons';
 import InviteToEvent from '../components/InviteToEvent';
+import EventImage from '../components/EventImage';
 import type { Plan, Reminder } from '../types';
 
 const REMINDERS: [Reminder, string][] = [
@@ -97,13 +98,7 @@ export default function EventDetail() {
     <div className="screen">
       <main className="scroll" style={{ gap: 20 }}>
         <div className="hero">
-          {o.series.imageUrl ? (
-            <img src={o.series.imageUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-          ) : (
-            <span style={{ position: 'absolute', inset: 0, background: cat.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: cat.color, fontFamily: 'var(--display)', fontSize: 28, fontWeight: 700 }}>
-              {cat.single}
-            </span>
-          )}
+          <EventImage series={o.series} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
           <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
             <Back size={20} />
           </button>

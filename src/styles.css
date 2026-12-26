@@ -188,3 +188,5 @@ input.distance-slider::-moz-range-thumb { width: 26px; height: 26px; border-radi
   .flyer-foot { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .nav-dot { position: absolute; top: -2px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); }
+
+.event-card .event-thumb { width: 76px; height: 76px; flex: none; border-radius: 12px; align-self: flex-start; }

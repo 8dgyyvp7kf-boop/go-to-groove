@@ -8,6 +8,7 @@ import { config } from '../lib/config';
 import { formatLong, formatTime } from '../lib/dates';
 import { Back } from '../components/Icons';
 import { Empty } from '../components/ui';
+import EventImage from '../components/EventImage';
 
 export default function Flyer() {
   const { key = '' } = useParams();
@@ -59,7 +60,7 @@ export default function Flyer() {
       </div>
 
       <article className="flyer">
-        {s.imageUrl && <img className="flyer-image" src={s.imageUrl} alt="" />}
+        <EventImage series={s} className="flyer-image" style={{ width: '100%', height: 280 }} />
         <div className="flyer-body">
           <h1>{s.title}</h1>
           <p className="flyer-when">{when}</p>

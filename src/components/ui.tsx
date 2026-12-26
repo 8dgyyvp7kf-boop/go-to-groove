@@ -5,6 +5,7 @@ import { categoryInfo } from '../data/catalog';
 import { formatShort, formatTime } from '../lib/dates';
 import { Bookmark, Compass, MapIcon, People } from './Icons';
 import { useStore } from '../state/store';
+import EventImage from './EventImage';
 
 export function Chip(props: { on: boolean; onClick: () => void; children: ReactNode; label?: string; role?: 'radio'; disabled?: boolean }) {
   const { on, onClick, children, label, role, disabled } = props;
@@ -88,6 +89,7 @@ export function EventCard({ o, extra }: { o: Occurrence; extra?: ReactNode }) {
         </span>
         {extra}
       </div>
+      <EventImage series={o.series} compact className="event-thumb" />
     </Link>
   );
 }

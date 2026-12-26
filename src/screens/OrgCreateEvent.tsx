@@ -122,6 +122,7 @@ export default function OrgCreateEvent() {
     if (status === 'live') {
       if (!title.trim()) return setError('Add an event name.');
       if (!types.length) return setError('Pick at least one event type under Tags.');
+      if (!imageUrl) return setError('Add a photo or poster. Every listing needs an image.');
       if (repeat === 'weekly' && weekdays.length === 0) return setError('Pick at least one day of the week.');
       if (recurring && ends === 'date' && until < date) return setError('The last date is before the first one.');
       if (ticketUrl && !/^https?:\/\/\S+\.\S+/.test(ticketUrl)) return setError('Ticket links start with https://');
