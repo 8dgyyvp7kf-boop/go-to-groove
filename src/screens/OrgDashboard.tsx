@@ -156,6 +156,7 @@ export default function OrgDashboard() {
                 <div className="stack" style={{ gap: 4, minWidth: 0 }}>
                   <span className="status" style={{ alignSelf: 'flex-start', color: cat.color, background: cat.bg }}>{cat.single}</span>
                   <span style={{ fontSize: 16, fontWeight: 600 }}>{e.title}</span>
+                  {e.visibility === 'private' && <span className="small" style={{ fontWeight: 600 }}>Private · link and password only</span>}
                   <span className="muted" style={{ fontSize: 13 }}>
                     {e.recurrence ? (
                       <span className="row" style={{ gap: 5 }}><Repeat size={14} /> {describeRecurrence(e.start, e.recurrence, e.startTime)}</span>

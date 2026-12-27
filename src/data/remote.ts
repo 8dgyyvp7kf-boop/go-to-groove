@@ -36,6 +36,7 @@ export interface EventRow {
   ticket_url: string | null;
   image_url: string | null;
   description: string;
+  visibility?: 'public' | 'private';
   status: EventSeries['status'];
   source: string;
 }
@@ -100,6 +101,7 @@ export function toSeries(r: EventRow): EventSeries {
     ages: r.ages,
     ticketUrl: r.ticket_url ?? undefined,
     imageUrl: r.image_url ?? undefined,
+    visibility: r.visibility === 'private' ? 'private' : undefined,
     description: r.description,
     organizerId: r.organizer_id ?? `import:${r.source}`,
     status: r.status,
@@ -137,6 +139,8 @@ export function fromSeries(s: EventSeries, organizerId: string) {
     image_url: s.imageUrl || null,
     description: s.description,
     status: s.status,
+    // Sent only when the organizer chose it, so saving works the same for everyone else.
+    ...(s.visibility ? { visibility: s.visibility } : {}),
   };
 }
 
@@ -489,6 +493,23 @@ export async function updateVenue(id: string, v: { name: string; type: string; a
   const rows = check(await db().from('venues').update({ ...v, source: 'organizer' }).eq('id', id).select()) as VenueRow[];
   if (!rows[0]) throw new Error("You can't change this venue. Add your own venue instead.");
   return toVenue(rows[0]);
+}
+
+/** Sets the password of a private event, or clears it with null. */
+export async function setEventPassword(eventId: string, password: string | null): Promise<void> {
+  check(await db().rpc('set_event_password', { p_event: eventId, p_password: password }));
+}
+
+/** Whether the organizer's private event has a password (never the password itself). */
+export async function eventHasPassword(eventId: string): Promise<boolean> {
+  return Boolean(check(await db().rpc('event_has_password', { p_event: eventId })));
+}
+
+/** Opens a private event with its password. Empty when the password is wrong. */
+export async function openPrivateEvent(eventId: string, password: string): Promise<Listings> {
+  const rows = check(await db().rpc('open_private_event', { p_event: eventId, p_password: password })) as { event: EventRow; venue: VenueRow }[];
+  if (!rows?.length) return { events: [], venues: [] };
+  return { events: await withOrganizerNames(rows.map((r) => toSeries(r.event))), venues: rows.map((r) => toVenue(r.venue)) };
 }
 
 /** Invites friends to one date of an event. Friends already invited to it are skipped. */

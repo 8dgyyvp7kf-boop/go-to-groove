@@ -15,6 +15,7 @@ import { Back, Bell, Calendar, Check, Chevron, Flag, Navigate, People, Pin, Qr, 
 import InviteToEvent from '../components/InviteToEvent';
 import EventImage from '../components/EventImage';
 import ClaimCard from '../components/ClaimCard';
+import PrivateDoor from '../components/PrivateDoor';
 import type { Plan, Reminder } from '../types';
 
 const REMINDERS: [Reminder, string][] = [
@@ -48,14 +49,17 @@ export default function EventDetail() {
     };
   }, [pageTitle]);
 
-  if (!o) {
+  // A private event opens for its organizer and for people who entered its password.
+  const locked = Boolean(o && o.series.visibility === 'private' && store.organizer?.id !== o.series.organizerId && !state.unlocked?.[o.series.id]);
+  if (!o || locked) {
+    const seriesId = decodedKey.split('@')[0];
     return (
       <div className="screen">
         <main className="scroll">
           <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
             <Back />
           </button>
-          <Empty>{store.loading ? 'Loading…' : "This event isn't listed any more."}</Empty>
+          {store.loading && !o ? <Empty>Loading…</Empty> : <PrivateDoor seriesId={seriesId} knownPrivate={locked} />}
         </main>
       </div>
     );

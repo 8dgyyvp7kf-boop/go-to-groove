@@ -56,6 +56,12 @@ export default function OrgCreateEvent() {
   }, [venueId]);
   const [addingVenue, setAddingVenue] = useState(store.myVenues.length === 0);
   const [editingVenue, setEditingVenue] = useState(false);
+  const [visibility, setVisibility] = useState<'public' | 'private'>(ex?.visibility ?? 'public');
+  const [password, setPassword] = useState('');
+  const [hasPassword, setHasPassword] = useState(false);
+  useEffect(() => {
+    if (ex?.visibility === 'private') store.eventHasPassword(ex.id).then(setHasPassword).catch(() => {});
+  }, [ex?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [date, setDate] = useState(ex?.start ?? t);
   const [startTime, setStartTime] = useState(ex?.startTime ?? '20:00');
   const [endTime, setEndTime] = useState(ex?.endTime ?? '23:00');
@@ -121,6 +127,8 @@ export default function OrgCreateEvent() {
     if (uploading) return setError('Wait for the image to finish uploading.');
     if (!venueId || addingVenue) return setError('Choose where the event is, or finish adding the venue.');
     if (editingVenue) return setError('Save or cancel your venue changes first.');
+    if (visibility === 'private' && password && password.length < 4) return setError('Use a password of at least 4 characters.');
+    if (status === 'live' && visibility === 'private' && !password && !hasPassword) return setError('Set a password for your private event.');
     if (status === 'live') {
       if (!title.trim()) return setError('Add an event name.');
       if (!types.length) return setError('Pick at least one event type under Tags.');
@@ -155,7 +163,13 @@ export default function OrgCreateEvent() {
     };
     setBusy(true);
     try {
-      await store.saveEvent(series, !ex);
+      const saved = await store.saveEvent(
+        // Sent only when private, or when a private event is made public again.
+        { ...series, visibility: visibility === 'private' ? 'private' : ex?.visibility === 'private' ? 'public' : undefined },
+        !ex,
+      );
+      if (visibility === 'private' && password) await store.setEventPassword(saved.id, password);
+      if (visibility === 'public' && ex?.visibility === 'private') await store.setEventPassword(saved.id, null);
       navigate('/org');
     } catch (e) {
       setError(e instanceof Error ? e.message : "That didn't save. Try again.");
@@ -234,6 +248,27 @@ export default function OrgCreateEvent() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section className="stack" style={{ gap: 10 }}>
+          <h2 id="who-sees">Who can see it</h2>
+          <div className="chips" role="radiogroup" aria-labelledby="who-sees">
+            <Chip role="radio" on={visibility === 'public'} onClick={() => setVisibility('public')}>Public</Chip>
+            <Chip role="radio" on={visibility === 'private'} onClick={() => setVisibility('private')}>Private</Chip>
+          </div>
+          {visibility === 'public' ? (
+            <span className="small">Anyone can find it in search and on the map.</span>
+          ) : (
+            <>
+              <span className="small">
+                It won't show in search or on the map. Share the event's link and its password with the people you invite.
+              </span>
+              <label className="lbl">
+                {hasPassword ? 'New password (leave empty to keep the current one)' : 'Password'}
+                <input className="field" type="text" autoComplete="off" value={password} placeholder={hasPassword ? 'A password is set' : 'At least 4 characters'} onChange={(e) => setPassword(e.target.value)} />
+              </label>
+            </>
+          )}
         </section>
 
         <section className="stack">

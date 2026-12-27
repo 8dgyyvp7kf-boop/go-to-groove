@@ -168,6 +168,43 @@ delete from invites;
 select pg_temp.check((select count(*) from invites) = 0, 'the friend can delete the invite');
 reset role;
 
+-- Private events: hidden from search, opened with a password.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+insert into events (id, organizer_id, venue_id, title, category, start_date, start_time, visibility)
+  values ('30000000-0000-0000-0000-0000000000f1', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'Secret Party', 'concert', '2026-12-26', '21:00', 'private');
+select set_event_password('30000000-0000-0000-0000-0000000000f1', 'open sesame');
+select pg_temp.check(event_has_password('30000000-0000-0000-0000-0000000000f1'), 'organizer sets a password');
+select pg_temp.check((select count(*) from events where title = 'Secret Party') = 1, 'organizer sees own private event');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check((select count(*) from events where title = 'Secret Party') = 0, 'private event hidden from others');
+select pg_temp.check((select count(*) from events_near(40.0, -75.0, 5, '2026-12-19', '2026-12-31') n where n.event->>'title' = 'Secret Party') = 0, 'private event not in search');
+select pg_temp.check(not event_has_password('30000000-0000-0000-0000-0000000000f1'), 'others cannot learn if a password is set');
+do $$ begin
+  perform set_event_password('30000000-0000-0000-0000-0000000000f1', 'hijack');
+  raise exception 'FAILED: changed someone else''s password';
+exception when insufficient_privilege then raise notice 'ok: cannot set another organizer''s password';
+end $$;
+do $$ begin
+  perform * from event_passwords;
+  raise exception 'FAILED: read password hashes';
+exception when insufficient_privilege then raise notice 'ok: password hashes are private';
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select pg_temp.check((select count(*) from open_private_event('30000000-0000-0000-0000-0000000000f1', 'wrong')) = 0, 'wrong password opens nothing');
+select pg_temp.check((select event->>'title' from open_private_event('30000000-0000-0000-0000-0000000000f1', 'open sesame')) = 'Secret Party', 'right password opens the event');
+select pg_temp.check((select venue->>'name' from open_private_event('30000000-0000-0000-0000-0000000000f1', 'open sesame')) = 'The Blue Room', 'opened event comes with its venue');
+select pg_temp.check((select count(*) from open_private_event('30000000-0000-0000-0000-000000000001', 'anything')) = 0, 'public events have no password door');
+do $$ begin
+  for i in 1..10 loop perform open_private_event('30000000-0000-0000-0000-0000000000f1', 'guess' || i); end loop;
+  perform open_private_event('30000000-0000-0000-0000-0000000000f1', 'open sesame');
+  raise exception 'FAILED: unlimited guesses';
+exception when check_violation then raise notice 'ok: too many wrong passwords are refused';
+end $$;
+reset role;
+
 -- C deletes their account; A deleting theirs removes their events too.
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select delete_my_account();

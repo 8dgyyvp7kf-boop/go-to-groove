@@ -35,6 +35,10 @@ export interface Filters {
 
 export interface State {
   onboarded: boolean;
+  /** Preview only: passwords of private events made in this browser. */
+  demoPasswords?: Record<string, string>;
+  /** Private events this person opened, with the password they entered, so they open again later. */
+  unlocked: Record<string, string>;
   myGenres: string[];
   myTypes: Category[];
   filters: Filters;
@@ -75,6 +79,7 @@ function initialState(): State {
     organizerSignedUp: false,
     createdEvents: [],
     createdVenues: [],
+    unlocked: {},
     sampleChanges: {},
     seededOn: t,
   };
@@ -135,6 +140,12 @@ export interface Store {
   blockPerson: (id: string) => Promise<void>;
   /** Makes sure a listing is loaded (for links and QR codes opened from anywhere). */
   ensureEvent: (key: string) => void;
+  /** Opens a private event with its password. False when the password is wrong. */
+  openPrivate: (seriesId: string, password: string) => Promise<boolean>;
+  /** Sets (or with null clears) a private event's password. */
+  setEventPassword: (eventId: string, password: string | null) => Promise<void>;
+  /** Whether the organizer's private event already has a password. */
+  eventHasPassword: (eventId: string) => Promise<boolean>;
   /** Friends' invites to events. */
   invites: Invite[];
   /** Invites friends to one date of an event (by its key). */
@@ -501,6 +512,59 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [remoteEvents, merge, fail],
   );
 
+  const openPrivate = useCallback<Store['openPrivate']>(
+    async (seriesId, password) => {
+      if (!isLive) {
+        const e = state.createdEvents.find((x) => x.id === seriesId);
+        const ok = Boolean(e && e.visibility === 'private' && state.demoPasswords?.[seriesId] === password);
+        if (ok) setState((s) => ({ ...s, unlocked: { ...s.unlocked, [seriesId]: password } }));
+        return ok;
+      }
+      const found = await remote.openPrivateEvent(seriesId, password);
+      if (!found.events.length) return false;
+      merge(found);
+      setState((s) => ({ ...s, unlocked: { ...s.unlocked, [seriesId]: password } }));
+      return true;
+    },
+    [state.createdEvents, state.demoPasswords, merge],
+  );
+
+  // Private events opened before: open them again with the saved password.
+  const reopened = useRef(false);
+  useEffect(() => {
+    if (!isLive || reopened.current) return;
+    reopened.current = true;
+    for (const [id, pw] of Object.entries(state.unlocked ?? {})) {
+      remote.openPrivateEvent(id, pw).then((l) => {
+        if (l.events.length) merge(l);
+        // A changed password: forget the old one so the person is asked again.
+        else setState((s) => {
+          const unlocked = { ...s.unlocked };
+          delete unlocked[id];
+          return { ...s, unlocked };
+        });
+      }).catch(() => {});
+    }
+  }, [state.unlocked, merge]);
+
+  const setEventPassword = useCallback<Store['setEventPassword']>(async (eventId, password) => {
+    if (!isLive) {
+      setState((s) => {
+        const demoPasswords = { ...(s.demoPasswords ?? {}) };
+        if (password === null) delete demoPasswords[eventId];
+        else demoPasswords[eventId] = password;
+        return { ...s, demoPasswords };
+      });
+      return;
+    }
+    await remote.setEventPassword(eventId, password);
+  }, []);
+
+  const eventHasPassword = useCallback<Store['eventHasPassword']>(
+    async (eventId) => (isLive ? remote.eventHasPassword(eventId) : Boolean(state.demoPasswords?.[eventId])),
+    [state.demoPasswords],
+  );
+
   const sendInvites = useCallback<Store['sendInvites']>(
     async (key, friendIds) => {
       if (!isLive) return; // The preview has no real friends to send to.
@@ -801,6 +865,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     sendRequest,
     removeFriend,
     ensureEvent,
+    openPrivate,
+    setEventPassword,
+    eventHasPassword,
     invites: social.invites,
     sendInvites,
     markInvitesSeen,
@@ -851,6 +918,8 @@ export function search(store: Store): Occurrence[] {
   const daySet = new Set(f.days);
   const results = store
     .occurrencesBetween(days[0], days[days.length - 1])
+    // Private events never appear in search or on the map: only through their link.
+    .filter((o) => o.series.visibility !== 'private')
     .filter((o) => q || !f.days.length || daySet.has(o.date))
     .filter((o) => o.miles <= (q ? LOAD_MILES : f.maxMiles))
     .filter((o) => !f.categories.length || [o.series.category, ...(o.series.extraTypes ?? [])].some((c) => f.categories.includes(c)))

@@ -118,6 +118,8 @@ export interface EventSeries {
   /** 'organizer', or where an imported listing came from, such as 'ticketmaster'. */
   source?: string;
   imageUrl?: string;
+  /** 'private': kept out of search and the map; opened with its link and a password. Public when missing. */
+  visibility?: 'public' | 'private';
 }
 
 export interface Organizer {
