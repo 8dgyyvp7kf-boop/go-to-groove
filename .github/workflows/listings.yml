@@ -1,0 +1,31 @@
+name: Load listings
+
+# Puts new and corrected listings from src/data/losAngeles.ts in the live database.
+# Needs one secret, LISTINGS_KEY (Settings → Secrets and variables → Actions). Without it, this does nothing.
+on:
+  push:
+    branches: [main]
+    paths: ['src/data/losAngeles.ts', 'scripts/load-listings.ts', '.github/workflows/listings.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: listings
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Checks venues, organizers, dates, genres and links first: a bad listing stops here.
+      - run: npm test
+      - run: node --experimental-strip-types scripts/load-listings.ts
+        env:
+          LISTINGS_KEY: ${{ secrets.LISTINGS_KEY }}

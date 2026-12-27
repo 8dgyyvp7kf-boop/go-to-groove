@@ -126,6 +126,14 @@ You need:
 - **Sports and film listings.** These aren't app categories yet, so Ticketmaster imports skip them.
 - **Finding friends from contacts.** Friends are added by username or invite link.
 
+## Automatic listings
+
+- **Concerts and big shows:** Ticketmaster, once `TICKETMASTER_API_KEY` is set (section 3).
+- **Galleries, markets, small venues:** `src/data/losAngeles.ts`. Whenever that file changes on `main`, GitHub loads it into the live database (`.github/workflows/listings.yml`).
+  1. Run `supabase/migrations/20270106000000_listing_loader.sql` in the Supabase SQL editor, then `select new_listing_key();`
+  2. Save the key it shows as a GitHub secret named `LISTINGS_KEY` (Settings → Secrets and variables → Actions). Running `new_listing_key()` again turns the old key off.
+- The loader never changes a claimed listing, and never puts back one you deleted. To take a listing down, set its `status` to `draft` in Supabase, or add its id to `LA_REMOVED`.
+
 ## Los Angeles launch listings
 
 The website preview already shows real LA events. To put them in the live database and invite their organizers to claim them, follow [outreach/README.md](outreach/README.md). Claim links only work on the live app, not on the free GitHub Pages preview.
