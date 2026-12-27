@@ -31,6 +31,8 @@ export interface Filters {
   query: string;
   /** Only free events (the "Free!" button). */
   freeOnly?: boolean;
+  /** How results are ordered: by date and time (the default) or by distance. */
+  sort?: 'soonest' | 'nearest';
 }
 
 export interface State {
@@ -914,7 +916,7 @@ export function useStore(): Store {
 }
 
 /**
- * The search on Discover and Map: every filter applied, soonest first, then nearest.
+ * The search on Discover and Map: every filter applied, soonest first (or nearest first, as the person chose).
  * Typing a name (event, artist, venue or promoter) looks at every upcoming date that's loaded
  * (LOAD_DAYS ahead, up to LOAD_MILES away), soonest first, so all of their events show.
  */
@@ -942,6 +944,9 @@ export function search(store: Store): Occurrence[] {
         [o.series.title, o.venue.name, o.venue.address, o.venue.type, o.series.organizerName ?? '', ...o.series.genres, ...(o.series.venueTags ?? [])].some((s) => s.toLowerCase().includes(q)),
     )
     ;
-  // Soonest first; events at the same time, nearest first.
-  return results.sort((a, b) => a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime) || a.miles - b.miles);
+  const soonest = (a: Occurrence, b: Occurrence) => a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime);
+  // Soonest first (nearest first among events at the same time), or nearest first (soonest first at the same place).
+  return f.sort === 'nearest'
+    ? results.sort((a, b) => a.miles - b.miles || soonest(a, b))
+    : results.sort((a, b) => soonest(a, b) || a.miles - b.miles);
 }

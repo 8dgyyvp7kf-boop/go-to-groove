@@ -100,8 +100,33 @@ export default function Discover() {
       </div>
       <div id="results" className="between" style={{ alignItems: 'center', marginBottom: -6, scrollMarginTop: 12 }}>
         <span className="muted" style={{ color: 'var(--muted)' }} aria-live="polite">
-          <strong style={{ color: 'var(--ink)' }}>{results.length} {results.length === 1 ? 'event' : 'events'}</strong> · {searching ? 'all dates, soonest first' : 'soonest first'}
+          <strong style={{ color: 'var(--ink)' }}>{results.length} {results.length === 1 ? 'event' : 'events'}</strong>{searching ? ' · all dates' : ''}
         </span>
+        <div className="row" role="radiogroup" aria-label="Sort events" style={{ gap: 4 }}>
+          {([['soonest', 'Soonest'], ['nearest', 'Nearest']] as const).map(([id, label]) => {
+            const on = (f.sort ?? 'soonest') === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setFilters({ sort: id })}
+                style={{
+                  minHeight: 32, padding: '0 12px', borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                  border: `1px solid ${on ? 'var(--accent)' : 'var(--line)'}`,
+                  background: on ? 'var(--accent)' : 'var(--card)',
+                  color: on ? 'var(--on-accent)' : 'var(--ink)',
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="between" style={{ alignItems: 'center', marginTop: -4 }}>
+        <span className="small">{(f.sort ?? 'soonest') === 'nearest' ? 'Closest to you first' : 'Happening soonest first'}</span>
         <Link to="/filters" style={{ fontSize: 13, fontWeight: 600 }}>
           {searching ? `Up to ${LOAD_MILES} mi` : `Within ${f.maxMiles} mi`}{extraFilters ? ` · ${extraFilters} more` : ''}
         </Link>
