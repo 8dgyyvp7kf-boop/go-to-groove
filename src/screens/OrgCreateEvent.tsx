@@ -5,6 +5,7 @@ import { ART_CATEGORIES, CATEGORIES, GENRES, MAX_TYPE_TAGS, MAX_VENUE_TAGS, VENU
 import VenueForm from '../components/VenueForm';
 import ImagePicker from '../components/ImagePicker';
 import { addDays, formatMonthDay, today, weekday, WEEKDAY_LONG } from '../lib/dates';
+import { withHttps } from '../lib/url';
 import { describeRecurrence } from '../lib/recurrence';
 import { Chip, Segmented } from '../components/ui';
 import { roleLabel } from '../components/HostedBy';
@@ -124,6 +125,8 @@ export default function OrgCreateEvent() {
 
   const save = async (status: 'live' | 'draft') => {
     setError('');
+    const ticketLink = withHttps(ticketUrl);
+    setTicketUrl(ticketLink);
     if (uploading) return setError('Wait for the image to finish uploading.');
     if (!venueId || addingVenue) return setError('Choose where the event is, or finish adding the venue.');
     if (editingVenue) return setError('Save or cancel your venue changes first.');
@@ -135,7 +138,7 @@ export default function OrgCreateEvent() {
       if (!imageUrl) return setError('Add a photo or poster. Every listing needs an image.');
       if (repeat === 'weekly' && weekdays.length === 0) return setError('Pick at least one day of the week.');
       if (recurring && ends === 'date' && until < date) return setError('The last date is before the first one.');
-      if (ticketUrl && !/^https?:\/\/\S+\.\S+/.test(ticketUrl)) return setError('Ticket links start with https://');
+      if (ticketLink && !/^https?:\/\/\S+\.\S+/.test(ticketLink)) return setError('Check the ticket link. It should look like www.yourvenue.com/tickets');
     }
     const series: EventSeries = {
       id: ex?.id ?? 'new',
@@ -155,7 +158,7 @@ export default function OrgCreateEvent() {
       free,
       price: free ? undefined : price || undefined,
       ages,
-      ticketUrl: ticketUrl || undefined,
+      ticketUrl: ticketLink || undefined,
       description: description.trim(),
       imageUrl,
       organizerId: store.organizer!.id,
@@ -443,7 +446,7 @@ export default function OrgCreateEvent() {
             <input type="checkbox" checked={free} onChange={() => setFree(!free)} />
           </label>
           {!free && <label className="lbl">Price<input className="field" value={price} placeholder="For example $15, or $10 to $20" onChange={(e) => setPrice(e.target.value)} /></label>}
-          <label className="lbl">Ticket or RSVP link<input className="field" type="url" placeholder="https://" value={ticketUrl} onChange={(e) => setTicketUrl(e.target.value)} /></label>
+          <label className="lbl">Ticket or RSVP link<input className="field" type="url" placeholder="www.yourvenue.com/tickets" value={ticketUrl} onChange={(e) => setTicketUrl(e.target.value)} onBlur={() => setTicketUrl(withHttps(ticketUrl))} /></label>
           <label className="lbl">
             Age limit
             <select className="field" value={ages} onChange={(e) => setAges(e.target.value)}>
