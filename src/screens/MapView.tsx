@@ -19,7 +19,7 @@ export default function MapView() {
   const f = store.state.filters;
   const results = search(store);
   const [picked, setPicked] = useState(0);
-  // One pin per venue: the nearest-soonest event there.
+  // One pin per venue: the soonest event there.
   const pins = results.filter((o, i) => results.findIndex((x) => x.venue.id === o.venue.id) === i);
   const sel = pins[Math.min(picked, pins.length - 1)];
   // A name search shows every upcoming date of what matched; the map zooms to fit them.

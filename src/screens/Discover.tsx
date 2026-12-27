@@ -100,7 +100,7 @@ export default function Discover() {
       </div>
       <div id="results" className="between" style={{ alignItems: 'center', marginBottom: -6, scrollMarginTop: 12 }}>
         <span className="muted" style={{ color: 'var(--muted)' }} aria-live="polite">
-          <strong style={{ color: 'var(--ink)' }}>{results.length} {results.length === 1 ? 'event' : 'events'}</strong> · {searching ? 'all dates, soonest first' : 'nearest first'}
+          <strong style={{ color: 'var(--ink)' }}>{results.length} {results.length === 1 ? 'event' : 'events'}</strong> · {searching ? 'all dates, soonest first' : 'soonest first'}
         </span>
         <Link to="/filters" style={{ fontSize: 13, fontWeight: 600 }}>
           {searching ? `Up to ${LOAD_MILES} mi` : `Within ${f.maxMiles} mi`}{extraFilters ? ` · ${extraFilters} more` : ''}

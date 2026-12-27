@@ -914,7 +914,7 @@ export function useStore(): Store {
 }
 
 /**
- * The search on Discover and Map: every filter applied, nearest first, then soonest.
+ * The search on Discover and Map: every filter applied, soonest first, then nearest.
  * Typing a name (event, artist, venue or promoter) looks at every upcoming date that's loaded
  * (LOAD_DAYS ahead, up to LOAD_MILES away), soonest first, so all of their events show.
  */
@@ -942,7 +942,6 @@ export function search(store: Store): Occurrence[] {
         [o.series.title, o.venue.name, o.venue.address, o.venue.type, o.series.organizerName ?? '', ...o.series.genres, ...(o.series.venueTags ?? [])].some((s) => s.toLowerCase().includes(q)),
     )
     ;
-  return q
-    ? results.sort((a, b) => a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime) || a.miles - b.miles)
-    : results.sort((a, b) => a.miles - b.miles || a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime));
+  // Soonest first; events at the same time, nearest first.
+  return results.sort((a, b) => a.date.localeCompare(b.date) || a.series.startTime.localeCompare(b.series.startTime) || a.miles - b.miles);
 }
