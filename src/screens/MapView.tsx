@@ -4,7 +4,8 @@ import { search, useStore } from '../state/store';
 import { categoryInfo } from '../data/catalog';
 import { formatShort, formatTime } from '../lib/dates';
 import { BottomNav } from '../components/ui';
-import { Chevron, ListIcon, Search, Sliders } from '../components/Icons';
+import { Chevron, ListIcon, Sliders } from '../components/Icons';
+import SearchBar from '../components/SearchBar';
 import { LA_CENTER } from '../data/losAngeles';
 
 const RealMap = lazy(() => import('../components/RealMap'));
@@ -73,11 +74,12 @@ export default function MapView() {
         </>
         )}
         <div className="map-top">
-          <label className="search" style={{ flex: 1, minWidth: 0 }}>
-            <Search size={18} />
-            <span className="sr">Search</span>
-            <input type="search" style={{ minWidth: 0 }} placeholder="Search this area" value={f.query} onChange={(e) => store.update((s) => ({ ...s, filters: { ...s.filters, query: e.target.value } }))} />
-          </label>
+          <SearchBar
+            style={{ flex: 1, minWidth: 0 }}
+            value={f.query}
+            placeholder="Search this area"
+            onChange={(query) => store.update((s) => ({ ...s, filters: { ...s.filters, query } }))}
+          />
           <Link to="/" className="btn primary" style={{ minHeight: 48 }}>
             <ListIcon size={18} />
             List

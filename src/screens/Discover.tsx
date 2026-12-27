@@ -4,8 +4,9 @@ import { LOAD_MILES, search, useStore } from '../state/store';
 import { CATEGORIES, DISCOVER_CHIPS, categoryInfo } from '../data/catalog';
 import { monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday } from '../lib/dates';
 import { Chip, Empty, EventCard, Screen } from '../components/ui';
-import { MapIcon, Person, Pin, Plus, Search, Sliders } from '../components/Icons';
+import { MapIcon, Person, Pin, Plus, Sliders } from '../components/Icons';
 import LocationPicker from '../components/LocationPicker';
+import SearchBar from '../components/SearchBar';
 
 export default function Discover() {
   const store = useStore();
@@ -65,11 +66,12 @@ export default function Discover() {
           <Plus size={18} /> Post an event
         </Link>
       </div>
-      <label className="search">
-        <Search size={18} />
-        <span className="sr">Search</span>
-        <input type="search" placeholder="Search events, venues, artists, promoters" value={f.query} onChange={(e) => setFilters({ query: e.target.value })} />
-      </label>
+      <SearchBar
+        value={f.query}
+        placeholder="Search events, venues, artists, promoters"
+        onChange={(query) => setFilters({ query })}
+        onSubmit={() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      />
       <div className="stack" style={{ gap: 8 }}>
         <div className="between">
           <span className="label">{monthYear(week[0])}</span>
@@ -96,8 +98,8 @@ export default function Discover() {
           </Chip>
         ))}
       </div>
-      <div className="between" style={{ alignItems: 'center', marginBottom: -6 }}>
-        <span className="muted" style={{ color: 'var(--muted)' }}>
+      <div id="results" className="between" style={{ alignItems: 'center', marginBottom: -6, scrollMarginTop: 12 }}>
+        <span className="muted" style={{ color: 'var(--muted)' }} aria-live="polite">
           <strong style={{ color: 'var(--ink)' }}>{results.length} {results.length === 1 ? 'event' : 'events'}</strong> · {searching ? 'all dates, soonest first' : 'nearest first'}
         </span>
         <Link to="/filters" style={{ fontSize: 13, fontWeight: 600 }}>
