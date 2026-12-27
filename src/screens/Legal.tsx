@@ -1,18 +1,18 @@
+import { useGoBack } from '../components/ui';
 // DRAFTS. Have a lawyer review both before launch; laws differ by country and state.
 // Placeholders in [BRACKETS] come from VITE_COMPANY_NAME and VITE_CONTACT_EMAIL, or need filling in.
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { config } from '../lib/config';
 import { Back } from '../components/Icons';
 
 const UPDATED = 'December 26, 2026';
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   return (
     <div className="screen">
       <main className="scroll legal" style={{ gap: 14 }}>
-        <button type="button" className="icon-btn" aria-label="Back" style={{ marginLeft: -10 }} onClick={() => navigate(-1)}>
+        <button type="button" className="icon-btn" aria-label="Back" style={{ marginLeft: -10 }} onClick={goBack}>
           <Back />
         </button>
         <h1>{title}</h1>

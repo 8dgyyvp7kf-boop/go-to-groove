@@ -9,7 +9,7 @@ import { addDays, formatLong, formatShort, formatTime } from '../lib/dates';
 import { datesBetween, describeRecurrence } from '../lib/recurrence';
 import { walkingMinutes } from '../lib/geo';
 import { downloadIcs } from '../lib/ics';
-import { Avatar, Chip, Empty } from '../components/ui';
+import { Avatar, BottomNav, Chip, Empty, useGoBack } from '../components/ui';
 import HostedBy from '../components/HostedBy';
 import { Back, Bell, Calendar, Check, Chevron, Flag, Navigate, People, Pin, Qr, Repeat, Share, Star } from '../components/Icons';
 import InviteToEvent from '../components/InviteToEvent';
@@ -32,6 +32,7 @@ export default function EventDetail() {
   const store = useStore();
   const { state, update, occurrence, friends: allFriends } = store;
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const o = occurrence(decodeURIComponent(key));
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState('');
@@ -56,11 +57,12 @@ export default function EventDetail() {
     return (
       <div className="screen">
         <main className="scroll">
-          <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
+          <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
             <Back />
           </button>
           {store.loading && !o ? <Empty>Loading…</Empty> : <PrivateDoor seriesId={seriesId} knownPrivate={locked} />}
         </main>
+        <BottomNav />
       </div>
     );
   }
@@ -104,7 +106,7 @@ export default function EventDetail() {
       <main className="scroll" style={{ gap: 20 }}>
         <div className="hero">
           <EventImage series={o.series} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
-          <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
+          <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
             <Back size={20} />
           </button>
         </div>
@@ -303,6 +305,7 @@ export default function EventDetail() {
           </button>
         )}
       </div>
+      <BottomNav />
     </div>
   );
 }

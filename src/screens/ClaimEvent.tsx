@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../state/store';
 import * as remote from '../data/remote';
 import { forgetOrganizerCard, useOrganizerCard } from '../components/HostedBy';
-import { Screen } from '../components/ui';
+import { Screen, useGoBack } from '../components/ui';
 import { Back, Verified } from '../components/Icons';
 
 export default function ClaimEvent() {
@@ -14,6 +14,7 @@ export default function ClaimEvent() {
   const from = params.get('from');
   const store = useStore();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const live = store.mode === 'live';
   const card = useOrganizerCard(orgId);
   const [host, setHost] = useState<string | null>(null);
@@ -125,7 +126,7 @@ export default function ClaimEvent() {
 
   return (
     <Screen nav={false}>
-      <button type="button" className="icon-btn" aria-label="Back" onClick={() => (from ? navigate(`/event/${from}`) : navigate(-1))}>
+      <button type="button" className="icon-btn" aria-label="Back" onClick={() => (from ? navigate(`/event/${from}`) : goBack())}>
         <Back />
       </button>
       {body}

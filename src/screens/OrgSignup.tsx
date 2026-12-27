@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { useGoBack } from '../components/ui';
 import { useStore } from '../state/store';
 import { Back } from '../components/Icons';
 
@@ -18,6 +19,7 @@ const METHODS: [string, string, string][] = [
 export default function OrgSignup() {
   const store = useStore();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const [step, setStep] = useState(1);
   const [role, setRole] = useState('venue');
   const [name, setName] = useState('');
@@ -52,7 +54,7 @@ export default function OrgSignup() {
     <div className="screen">
       <div style={{ flex: 'none', padding: '12px 20px', display: 'flex', flexDirection: 'column', gap: 14, borderBottom: '1px solid var(--line)' }}>
         <div className="between" style={{ alignItems: 'center' }}>
-          <button type="button" className="icon-btn" aria-label="Back" style={{ marginLeft: -10 }} onClick={() => (step > 1 ? setStep(step - 1) : navigate(-1))}>
+          <button type="button" className="icon-btn" aria-label="Back" style={{ marginLeft: -10 }} onClick={() => (step > 1 ? setStep(step - 1) : goBack())}>
             <Back />
           </button>
           <span style={{ fontFamily: 'var(--display)', fontSize: 15, fontWeight: 700 }}>Go to Groove for organizers</span>

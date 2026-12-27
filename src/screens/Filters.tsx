@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { search, useStore, type Filters as F } from '../state/store';
 import { CATEGORIES, GENRES, VENUE_TYPES } from '../data/catalog';
 import { addDays, formatShort, nextDays, today, weekday, type TimeOfDay } from '../lib/dates';
-import { Chip, MultiChips } from '../components/ui';
+import { Chip, MultiChips, useGoBack } from '../components/ui';
 import { Close } from '../components/Icons';
 import FromPicker from '../components/FromPicker';
 import type { Category } from '../types';
@@ -14,6 +14,7 @@ export default function Filters() {
   const { state, update } = store;
   const f = state.filters;
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const set = (patch: Partial<F>) => update((s) => ({ ...s, filters: { ...s.filters, ...patch } }));
   const t = today();
 
@@ -40,7 +41,7 @@ export default function Filters() {
   return (
     <div className="screen">
       <div className="between" style={{ height: 64, padding: '0 12px', alignItems: 'center', borderBottom: '1px solid var(--line)', flex: 'none' }}>
-        <button type="button" className="icon-btn" aria-label="Close filters" onClick={() => navigate(-1)}>
+        <button type="button" className="icon-btn" aria-label="Close filters" onClick={goBack}>
           <Close />
         </button>
         <h1 style={{ fontSize: 20 }}>Filters</h1>

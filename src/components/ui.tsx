@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import type { Friend, Occurrence } from '../types';
 import { categoryInfo } from '../data/catalog';
 import { formatShort, formatTime } from '../lib/dates';
@@ -102,6 +102,19 @@ export function Avatar({ f, size = 40 }: { f: Pick<Friend, 'initials' | 'color' 
       {f.initials}
     </span>
   );
+}
+
+/**
+ * Back: the previous screen in the app, or Discover when there isn't one
+ * (a link opened from a message, a new tab, or the page reloaded).
+ */
+export function useGoBack(fallback = '/') {
+  const navigate = useNavigate();
+  return () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate(fallback, { replace: true });
+  };
 }
 
 export function BottomNav() {

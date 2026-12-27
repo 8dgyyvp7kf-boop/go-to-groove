@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { parseKey, useStore } from '../state/store';
 import { formatShort, formatTime, today } from '../lib/dates';
-import { Avatar, Empty } from '../components/ui';
+import { Avatar, Empty, useGoBack } from '../components/ui';
 import { Back, Bookmark } from '../components/Icons';
 import type { Occurrence, Plan } from '../types';
 
@@ -11,6 +11,7 @@ export default function FriendList() {
   const store = useStore();
   const { state, update, occurrence, friends } = store;
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const friend = friends.find((f) => f.id === id);
   const t = today();
 
@@ -35,7 +36,7 @@ export default function FriendList() {
   return (
     <div className="screen">
       <div style={{ flex: 'none', padding: '8px 12px 0' }}>
-        <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
+        <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
           <Back />
         </button>
       </div>

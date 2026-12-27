@@ -1,19 +1,19 @@
 // A printable flyer for one date of an event, with a QR code that opens the event page.
 // Print it, save it as a PDF from the print window, or download just the QR code.
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { useStore } from '../state/store';
 import { config } from '../lib/config';
 import { formatLong, formatTime } from '../lib/dates';
 import { Back } from '../components/Icons';
-import { Empty } from '../components/ui';
+import { Empty, useGoBack } from '../components/ui';
 import EventImage from '../components/EventImage';
 
 export default function Flyer() {
   const { key = '' } = useParams();
   const store = useStore();
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   const decoded = decodeURIComponent(key);
   const o = store.occurrence(decoded);
   const url = `${config.siteUrl}/event/${decoded}`;
@@ -31,7 +31,7 @@ export default function Flyer() {
     return (
       <div className="screen">
         <main className="scroll">
-          <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
+          <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
             <Back />
           </button>
           <Empty>{store.loading ? 'Loading…' : "This event isn't listed any more."}</Empty>
@@ -48,7 +48,7 @@ export default function Flyer() {
   return (
     <div className="flyer-page">
       <div className="flyer-tools no-print">
-        <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(-1)}>
+        <button type="button" className="icon-btn" aria-label="Back" onClick={goBack}>
           <Back />
         </button>
         <button type="button" className="btn primary" onClick={() => window.print()}>Print or save as PDF</button>

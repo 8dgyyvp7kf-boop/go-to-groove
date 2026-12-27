@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { useGoBack } from '../components/ui';
 import { useStore } from '../state/store';
 import LocationPicker from '../components/LocationPicker';
 import { Back, Pin } from '../components/Icons';
@@ -6,12 +7,13 @@ import { LA_AREAS } from '../data/losAngeles';
 
 export default function ChangeLocation() {
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const { mode, state, setLocation } = useStore();
   const current = state.location?.label ?? LA_AREAS[0].label;
   return (
     <div className="screen">
       <main className="scroll">
-        <button type="button" className="icon-btn" aria-label="Back" style={{ marginLeft: -10 }} onClick={() => navigate(-1)}>
+        <button type="button" className="icon-btn" aria-label="Back" style={{ marginLeft: -10 }} onClick={goBack}>
           <Back />
         </button>
         {mode === 'demo' ? (

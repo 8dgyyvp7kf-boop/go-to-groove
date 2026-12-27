@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useGoBack } from '../components/ui';
 import { useStore } from '../state/store';
 import { Back } from '../components/Icons';
 
@@ -7,6 +8,7 @@ import { Back } from '../components/Icons';
 export default function SignIn() {
   const store = useStore();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const [params] = useSearchParams();
   const next = params.get('next')?.startsWith('/') ? params.get('next')! : '/';
   const [email, setEmail] = useState('');
@@ -34,7 +36,7 @@ export default function SignIn() {
   return (
     <div className="screen">
       <main className="scroll" style={{ gap: 20 }}>
-        <button type="button" className="icon-btn" aria-label="Back" style={{ marginLeft: -10 }} onClick={() => navigate(-1)}>
+        <button type="button" className="icon-btn" aria-label="Back" style={{ marginLeft: -10 }} onClick={goBack}>
           <Back />
         </button>
         <div className="stack" style={{ gap: 6 }}>
