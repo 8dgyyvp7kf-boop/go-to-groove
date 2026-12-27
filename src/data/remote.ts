@@ -484,6 +484,13 @@ export async function addVenue(organizerId: string, v: { name: string; type: str
   return toVenue(row);
 }
 
+/** Changes a venue the organizer owns. */
+export async function updateVenue(id: string, v: { name: string; type: string; address: string; lat: number; lng: number }): Promise<Venue> {
+  const rows = check(await db().from('venues').update({ ...v, source: 'organizer' }).eq('id', id).select()) as VenueRow[];
+  if (!rows[0]) throw new Error("You can't change this venue. Add your own venue instead.");
+  return toVenue(rows[0]);
+}
+
 /** Invites friends to one date of an event. Friends already invited to it are skipped. */
 export async function sendInvites(userId: string, eventId: string, date: DateStr, friendIds: string[]): Promise<void> {
   if (!friendIds.length) return;

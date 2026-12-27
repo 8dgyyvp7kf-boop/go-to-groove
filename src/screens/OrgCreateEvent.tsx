@@ -55,6 +55,7 @@ export default function OrgCreateEvent() {
     if (v && !keep) setVenueTags([v.type]);
   }, [venueId]);
   const [addingVenue, setAddingVenue] = useState(store.myVenues.length === 0);
+  const [editingVenue, setEditingVenue] = useState(false);
   const [date, setDate] = useState(ex?.start ?? t);
   const [startTime, setStartTime] = useState(ex?.startTime ?? '20:00');
   const [endTime, setEndTime] = useState(ex?.endTime ?? '23:00');
@@ -119,6 +120,7 @@ export default function OrgCreateEvent() {
     setError('');
     if (uploading) return setError('Wait for the image to finish uploading.');
     if (!venueId || addingVenue) return setError('Choose where the event is, or finish adding the venue.');
+    if (editingVenue) return setError('Save or cancel your venue changes first.');
     if (status === 'live') {
       if (!title.trim()) return setError('Add an event name.');
       if (!types.length) return setError('Pick at least one event type under Tags.');
@@ -236,7 +238,7 @@ export default function OrgCreateEvent() {
 
         <section className="stack">
           <h2>Where</h2>
-          {store.myVenues.length > 0 && !addingVenue && (
+          {store.myVenues.length > 0 && !addingVenue && !editingVenue && (
             <>
               <label className="lbl">
                 Venue
@@ -246,10 +248,32 @@ export default function OrgCreateEvent() {
                   ))}
                 </select>
               </label>
-              <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => { setAddingVenue(true); setVenueTags([]); }}>+ Add another venue</button>
+              {(() => {
+                const v = store.venue(venueId);
+                return v ? <span className="small">{v.address || 'No address yet'}</span> : null;
+              })()}
+              <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
+                {store.venue(venueId) && (
+                  <button type="button" className="link-btn" onClick={() => setEditingVenue(true)}>Edit venue details</button>
+                )}
+                <button type="button" className="link-btn" onClick={() => { setAddingVenue(true); setVenueTags([]); }}>+ Add another venue</button>
+              </div>
             </>
           )}
-          {!addingVenue && venueTypePicker}
+          {editingVenue && store.venue(venueId) && (
+            <VenueForm
+              key={`edit-${venueId}`}
+              initial={store.venue(venueId)}
+              typePicker={venueTypePicker}
+              venueType={venueTags[0] ?? store.venue(venueId)!.type}
+              onCancel={() => setEditingVenue(false)}
+              onSaved={(v) => {
+                setVenueId(v.id);
+                setEditingVenue(false);
+              }}
+            />
+          )}
+          {!addingVenue && !editingVenue && venueTypePicker}
           {addingVenue && (
             <VenueForm
               typePicker={venueTypePicker}

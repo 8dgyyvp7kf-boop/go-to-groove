@@ -151,6 +151,11 @@ export interface Store {
   /** Takes over an unclaimed organizer's listings from its event page. */
   claimListing: (organizerId: string) => Promise<'verified' | 'claimed'>;
   addVenue: (v: { name: string; type: string; address: string; lat: number; lng: number }) => Promise<Venue>;
+  /**
+   * Changes a venue's details. A venue the organizer doesn't own (one that came with a listing they claimed)
+   * is copied into a venue of their own instead; the returned venue's id says which one to use.
+   */
+  updateVenue: (id: string, v: { name: string; type: string; address: string; lat: number; lng: number }) => Promise<Venue>;
   /** Venues already on the site that match a name or address, one per place (same name and address). */
   findVenues: (text: string) => Promise<Venue[]>;
   saveEvent: (s: EventSeries, isNew: boolean) => Promise<EventSeries>;
@@ -590,6 +595,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [organizer, merge],
   );
 
+  const updateVenue = useCallback<Store['updateVenue']>(
+    async (id, v) => {
+      if (!isLive) {
+        const mine = state.createdVenues.find((x) => x.id === id);
+        if (!mine) return addVenue(v);
+        const changed: Venue = { ...mine, name: v.name, type: v.type, address: v.address };
+        setState((s) => ({ ...s, createdVenues: s.createdVenues.map((x) => (x.id === id ? changed : x)) }));
+        return changed;
+      }
+      if (!organizer) throw new Error('Set up your organizer profile first.');
+      const current = venues.get(id);
+      if (current?.organizerId !== organizer.id) return addVenue(v);
+      const saved = await remote.updateVenue(id, v);
+      merge({ events: [], venues: [saved] });
+      return saved;
+    },
+    [organizer, venues, state.createdVenues, addVenue, merge],
+  );
+
   const findVenues = useCallback<Store['findVenues']>(
     async (text) => {
       const q = text.trim().toLowerCase();
@@ -789,6 +813,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     claimOrganizer,
     claimListing,
     addVenue,
+    updateVenue,
     findVenues,
     saveEvent,
     uploadEventImage,

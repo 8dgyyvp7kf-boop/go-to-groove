@@ -16,15 +16,19 @@ export default function VenueForm(props: {
   venueType?: string;
   /** Called with a suggested venue's type when one is picked, so the page can select it. */
   onSuggestedType?: (type: string) => void;
+  /** A venue to change instead of adding a new one. */
+  initial?: Venue;
 }) {
-  const { onSaved, onCancel, typePicker, onSuggestedType } = props;
+  const { onSaved, onCancel, typePicker, onSuggestedType, initial } = props;
   const store = useStore();
-  const [name, setName] = useState('');
-  const [ownType, setType] = useState<string>(VENUE_TYPES[0]);
+  const [name, setName] = useState(initial?.name ?? '');
+  const [ownType, setType] = useState<string>(initial?.type ?? VENUE_TYPES[0]);
   const type = typePicker ? props.venueType : ownType;
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initial?.address ?? '');
   const [results, setResults] = useState<Found[]>([]);
-  const [picked, setPicked] = useState<Found | null>(null);
+  const [picked, setPicked] = useState<Found | null>(
+    initial ? { address: initial.address, label: initial.name, lat: initial.lat ?? 0, lng: initial.lng ?? 0 } : null,
+  );
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   // Set when a typed address couldn't be found: the next Save keeps it as typed, pinned near the person's area.
@@ -32,7 +36,7 @@ export default function VenueForm(props: {
   const demo = store.mode === 'demo';
   // Venues already on the site with a similar name, so people pick the same place instead of retyping it.
   const [suggestions, setSuggestions] = useState<Venue[]>([]);
-  const [usedSuggestion, setUsedSuggestion] = useState(false);
+  const [usedSuggestion, setUsedSuggestion] = useState(Boolean(initial));
 
   useEffect(() => {
     if (usedSuggestion || name.trim().length < 2) return setSuggestions([]);
@@ -84,17 +88,18 @@ export default function VenueForm(props: {
           place = { address: typed, lat: near.lat, lng: near.lng };
         } else {
           setUnplaced(typed);
-          setError('We couldn’t find that address on the map. Check the spelling and add the city, or tap Save venue again to keep it as typed (its map pin will go near your area until you fix it).');
+          setError('We couldn’t find that address on the map. Check the spelling and add the city, or tap the save button again to keep it as typed (its map pin will go near your area until you fix it).');
           return;
         }
       }
-      const v = await store.addVenue({
+      const details = {
         name: name.trim(),
         type,
         address: place?.address ?? typed,
         lat: place?.lat ?? 0,
         lng: place?.lng ?? 0,
-      });
+      };
+      const v = initial ? await store.updateVenue(initial.id, details) : await store.addVenue(details);
       onSaved(v);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That didn't save. Try again.");
@@ -105,7 +110,8 @@ export default function VenueForm(props: {
 
   return (
     <div className="card stack" style={{ gap: 12 }}>
-      <span style={{ fontSize: 15, fontWeight: 600 }}>Add a venue</span>
+      <span style={{ fontSize: 15, fontWeight: 600 }}>{initial ? 'Edit venue' : 'Add a venue'}</span>
+      {initial && <span className="small">Changes show on every event at this venue.</span>}
       <label className="lbl">
         Venue name
         <input
@@ -179,7 +185,7 @@ export default function VenueForm(props: {
       {error && <span role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{error}</span>}
       <div className="row" style={{ gap: 8 }}>
         {onCancel && <button type="button" className="btn" onClick={onCancel}>Cancel</button>}
-        <button type="button" className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save venue'}</button>
+        <button type="button" className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={save}>{busy ? 'Saving…' : initial ? 'Save venue changes' : 'Save venue'}</button>
       </div>
     </div>
   );
