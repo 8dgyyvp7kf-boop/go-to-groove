@@ -6,11 +6,11 @@ const config: CapacitorConfig = {
   appId: 'com.gotogroove.app',
   appName: 'Go to Groove',
   webDir: 'dist',
-  backgroundColor: '#f6f5f1',
+  backgroundColor: '#ececef',
   ios: { contentInset: 'never' },
   plugins: {
     LocalNotifications: {
-      iconColor: '#E8590C',
+      iconColor: '#E0218A',
     },
   },
 };
