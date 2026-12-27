@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../state/store';
 import { VENUE_TYPES } from '../data/catalog';
 import { canSearchPlaces, searchPlaces, type Found } from '../lib/location';
+import { LA_CENTER } from '../data/losAngeles';
 import type { Venue } from '../types';
 
 /**
@@ -26,6 +27,8 @@ export default function VenueForm(props: {
   const [picked, setPicked] = useState<Found | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Set when a typed address couldn't be found: the next Save keeps it as typed, pinned near the person's area.
+  const [unplaced, setUnplaced] = useState('');
   const demo = store.mode === 'demo';
   // Venues already on the site with a similar name, so people pick the same place instead of retyping it.
   const [suggestions, setSuggestions] = useState<Venue[]>([]);
@@ -67,15 +70,30 @@ export default function VenueForm(props: {
     setError('');
     if (!name.trim()) return setError('Add the venue name.');
     if (!type) return setError('Pick the type of venue.');
-    if (!picked && !demo) return setError('Search for the address and pick it from the list.');
+    const typed = query.trim();
+    if (!picked && !demo && typed.length < 5) return setError('Type the venue’s street address, then pick it from the list.');
     setBusy(true);
     try {
+      let place: { address: string; lat: number; lng: number } | null = picked;
+      if (!place && !demo) {
+        // Nothing picked: look the typed address up once more and use the best match.
+        const [best] = await searchPlaces(typed, { addresses: true, near: store.state.location ?? undefined }).catch(() => []);
+        if (best) place = { address: typed, lat: best.lat, lng: best.lng };
+        else if (unplaced === typed) {
+          const near = store.state.location ?? LA_CENTER;
+          place = { address: typed, lat: near.lat, lng: near.lng };
+        } else {
+          setUnplaced(typed);
+          setError('We couldn’t find that address on the map. Check the spelling and add the city, or tap Save venue again to keep it as typed (its map pin will go near your area until you fix it).');
+          return;
+        }
+      }
       const v = await store.addVenue({
         name: name.trim(),
         type,
-        address: picked?.address ?? query.trim(),
-        lat: picked?.lat ?? 0,
-        lng: picked?.lng ?? 0,
+        address: place?.address ?? typed,
+        lat: place?.lat ?? 0,
+        lng: place?.lng ?? 0,
       });
       onSaved(v);
     } catch (e) {
@@ -155,7 +173,9 @@ export default function VenueForm(props: {
           ))}
         </ul>
       )}
-      {!demo && !canSearchPlaces() && <span className="small">Address search needs the map key to be set up.</span>}
+      {!demo && !picked && results.length === 0 && query.trim().length >= 4 && (
+        <span className="small">No match yet? Keep typing, or add the city. You can also save the address as typed.</span>
+      )}
       {error && <span role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{error}</span>}
       <div className="row" style={{ gap: 8 }}>
         {onCancel && <button type="button" className="btn" onClick={onCancel}>Cancel</button>}
