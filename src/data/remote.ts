@@ -461,11 +461,13 @@ export async function claimListing(organizerId: string, userId: string): Promise
 export interface ClaimHint {
   name: string;
   host: string | null;
+  /** The organizer's public email, masked: "gr•••@musiccenter.org". */
+  email_hint: string | null;
   claimed: boolean;
 }
 
 export async function claimHint(organizerId: string): Promise<ClaimHint | null> {
-  const rows = check(await db().rpc('claim_hint', { p_org: organizerId })) as { name: string; host: string | null; claimed: boolean }[];
+  const rows = check(await db().rpc('claim_hint', { p_org: organizerId })) as ClaimHint[];
   return rows?.[0] ?? null;
 }
 

@@ -27,43 +27,45 @@ export interface LaOrganizer {
   website: string;
   /** Their public contact page, for the claim invitation. */
   contactUrl: string;
+  /** The email they publish on their website. Signing in with it claims their listings with the Verified check. */
+  contactEmail?: string;
 }
 
 export const LA_ORGANIZERS: LaOrganizer[] = [
-  { id: 'la-grand-park', name: 'Gloria Molina Grand Park', role: 'Venue', website: 'https://grandparkla.org', contactUrl: 'https://grandparkla.org/contact-us/' },
+  { id: 'la-grand-park', name: 'Gloria Molina Grand Park', role: 'Venue', website: 'https://grandparkla.org', contactUrl: 'https://grandparkla.org/contact-us/', contactEmail: 'grandparkinfo@musiccenter.org' },
   { id: 'la-art-show', name: 'LA Art Show', role: 'Promoter', website: 'https://www.laartshow.com', contactUrl: 'https://www.laartshow.com' },
   { id: 'la-live-nation-wiltern', name: 'Live Nation – The Wiltern', role: 'Promoter', website: 'https://www.livenation.com', contactUrl: 'https://www.livenation.com' },
-  { id: 'la-bellwether', name: 'The Bellwether', role: 'Venue', website: 'https://thebellwetherla.com', contactUrl: 'https://thebellwetherla.com' },
+  { id: 'la-bellwether', name: 'The Bellwether', role: 'Venue', website: 'https://thebellwetherla.com', contactUrl: 'https://thebellwetherla.com', contactEmail: 'info@thebellwetherla.com' },
   { id: 'la-regent', name: 'The Regent Theater', role: 'Venue', website: 'https://www.axs.com', contactUrl: 'https://www.axs.com' },
-  { id: 'la-dynasty', name: 'Dynasty Typewriter', role: 'Venue', website: 'https://www.dynastytypewriter.com', contactUrl: 'https://www.dynastytypewriter.com/faq' },
+  { id: 'la-dynasty', name: 'Dynasty Typewriter', role: 'Venue', website: 'https://www.dynastytypewriter.com', contactUrl: 'https://www.dynastytypewriter.com/faq', contactEmail: 'contact@dynastytypewriter.com' },
   { id: 'la-largo', name: 'Largo at the Coronet', role: 'Venue', website: 'https://largo-la.com', contactUrl: 'https://largo-la.com' },
-  { id: 'la-tag', name: 'TAG – The Artists Gallery', role: 'Venue', website: 'https://www.taggallery.net', contactUrl: 'https://www.taggallery.net' },
-  { id: 'la-charlie-james', name: 'Charlie James Gallery', role: 'Venue', website: 'https://www.cjamesgallery.com', contactUrl: 'https://www.cjamesgallery.com/gallery' },
+  { id: 'la-tag', name: 'TAG – The Artists Gallery', role: 'Venue', website: 'https://www.taggallery.net', contactUrl: 'https://www.taggallery.net', contactEmail: 'gallery@taggallery.net' },
+  { id: 'la-charlie-james', name: 'Charlie James Gallery', role: 'Venue', website: 'https://www.cjamesgallery.com', contactUrl: 'https://www.cjamesgallery.com/gallery', contactEmail: 'info@cjamesgallery.com' },
   { id: 'la-tournament-of-roses', name: 'Tournament of Roses', role: 'Promoter', website: 'https://tournamentofroses.com', contactUrl: 'https://tournamentofroses.com' },
-  { id: 'la-beaches-harbors', name: 'LA County Beaches & Harbors', role: 'Promoter', website: 'https://beaches.lacounty.gov', contactUrl: 'https://beaches.lacounty.gov' },
-  { id: 'la-smorgasburg', name: 'Smorgasburg LA', role: 'Promoter', website: 'https://la.smorgasburg.com', contactUrl: 'https://la.smorgasburg.com' },
-  { id: 'la-food-access', name: 'Food Access LA (Hollywood Farmers Market)', role: 'Promoter', website: 'https://www.hollywoodfarmersmarket.org', contactUrl: 'https://seela.org' },
-  { id: 'la-el-pueblo', name: 'El Pueblo de Los Angeles Historical Monument', role: 'Venue', website: 'https://elpueblo.lacity.gov', contactUrl: 'https://elpueblo.lacity.gov/about-us' },
+  { id: 'la-beaches-harbors', name: 'LA County Beaches & Harbors', role: 'Promoter', website: 'https://beaches.lacounty.gov', contactUrl: 'https://beaches.lacounty.gov', contactEmail: 'info@bh.lacounty.gov' },
+  { id: 'la-smorgasburg', name: 'Smorgasburg LA', role: 'Promoter', website: 'https://la.smorgasburg.com', contactUrl: 'https://la.smorgasburg.com', contactEmail: 'info@smorgasburg.com' },
+  { id: 'la-food-access', name: 'Food Access LA (Hollywood Farmers Market)', role: 'Promoter', website: 'https://www.hollywoodfarmersmarket.org', contactUrl: 'https://seela.org', contactEmail: 'info@hollywoodfarmersmarket.org' },
+  { id: 'la-el-pueblo', name: 'El Pueblo de Los Angeles Historical Monument', role: 'Venue', website: 'https://elpueblo.lacity.gov', contactUrl: 'https://elpueblo.lacity.gov/about-us', contactEmail: 'eptours@lacity.org' },
   { id: 'la-exchange', name: 'Exchange LA', role: 'Venue', website: 'https://exchangela.com', contactUrl: 'https://exchangela.com/faq' },
   { id: 'la-lakers', name: 'Los Angeles Lakers', role: 'Team', website: 'https://www.nba.com/lakers', contactUrl: 'https://www.nba.com/lakers' },
-  { id: 'la-petersen', name: 'Petersen Automotive Museum', role: 'Venue', website: 'https://petersen.org', contactUrl: 'https://petersen.org' },
+  { id: 'la-petersen', name: 'Petersen Automotive Museum', role: 'Venue', website: 'https://petersen.org', contactUrl: 'https://petersen.org', contactEmail: 'admissions@petersen.org' },
   { id: 'la-music-center', name: 'The Music Center', role: 'Venue', website: 'https://www.musiccenter.org', contactUrl: 'https://www.musiccenter.org' },
-  { id: 'la-sm-farmers-markets', name: 'Santa Monica Farmers Markets', role: 'Promoter', website: 'https://www.santamonica.gov/farmersmarket', contactUrl: 'https://www.santamonica.gov/farmersmarket' },
+  { id: 'la-sm-farmers-markets', name: 'Santa Monica Farmers Markets', role: 'Promoter', website: 'https://www.santamonica.gov/farmersmarket', contactUrl: 'https://www.santamonica.gov/farmersmarket', contactEmail: 'info@santamonica.gov' },
   { id: 'la-anime-la', name: 'Animé Los Angeles', role: 'Promoter', website: 'https://animelosangeles.org', contactUrl: 'https://animelosangeles.org' },
   { id: 'la-da-poetry-lounge', name: 'Da Poetry Lounge', role: 'Promoter', website: 'https://dapoetrylounge.com', contactUrl: 'https://dapoetrylounge.com' },
-  { id: 'la-melrose-trading-post', name: 'Melrose Trading Post', role: 'Promoter', website: 'https://melrosetradingpost.org', contactUrl: 'https://melrosetradingpost.org' },
+  { id: 'la-melrose-trading-post', name: 'Melrose Trading Post', role: 'Promoter', website: 'https://melrosetradingpost.org', contactUrl: 'https://melrosetradingpost.org', contactEmail: 'mtpadmin@greenwayarts.org' },
   { id: 'la-brass-monkey', name: 'Cafe Brass Monkey', role: 'Venue', website: 'https://www.cafebrassmonkey.com', contactUrl: 'https://www.cafebrassmonkey.com' },
   { id: 'la-westside-westies', name: 'Westside Westies', role: 'Promoter', website: 'https://www.meetup.com/westside-westies/', contactUrl: 'https://www.meetup.com/westside-westies/' },
   { id: 'la-giving-naam', name: 'Giving Naam Wellness', role: 'Promoter', website: 'https://givingnaam-wellness.teachable.com', contactUrl: 'https://givingnaam-wellness.teachable.com' },
   { id: 'la-running-club', name: 'Los Angeles Running Club', role: 'Promoter', website: 'https://runsignup.com/MemberOrg/LosAngelesRunningClub', contactUrl: 'https://runsignup.com/MemberOrg/LosAngelesRunningClub' },
-  { id: 'la-el-floridita', name: 'El Floridita', role: 'Venue', website: 'https://www.elfloridita.com', contactUrl: 'https://www.elfloridita.com' },
-  { id: 'la-regen-projects', name: 'Regen Projects', role: 'Venue', website: 'https://www.regenprojects.com', contactUrl: 'https://www.regenprojects.com' },
+  { id: 'la-el-floridita', name: 'El Floridita', role: 'Venue', website: 'https://www.elfloridita.com', contactUrl: 'https://www.elfloridita.com', contactEmail: 'armando@elfloridita.com' },
+  { id: 'la-regen-projects', name: 'Regen Projects', role: 'Venue', website: 'https://www.regenprojects.com', contactUrl: 'https://www.regenprojects.com', contactEmail: 'office@regenprojects.com' },
   { id: 'la-troubadour', name: 'Troubadour', role: 'Venue', website: 'https://www.troubadour.com', contactUrl: 'https://www.troubadour.com' },
-  { id: 'la-roxy', name: 'The Roxy Theatre', role: 'Venue', website: 'https://www.theroxy.com', contactUrl: 'https://www.theroxy.com' },
+  { id: 'la-roxy', name: 'The Roxy Theatre', role: 'Venue', website: 'https://www.theroxy.com', contactUrl: 'https://www.theroxy.com', contactEmail: 'gaflores@aegpresents.com' },
   { id: 'la-el-rey', name: 'El Rey Theatre', role: 'Venue', website: 'https://www.theelrey.com', contactUrl: 'https://www.theelrey.com' },
-  { id: 'la-sam-first', name: 'Sam First', role: 'Venue', website: 'https://www.samfirstbar.com', contactUrl: 'https://www.samfirstbar.com' },
-  { id: 'la-sprueth-magers', name: 'Sprüth Magers Los Angeles', role: 'Venue', website: 'https://spruethmagers.com', contactUrl: 'https://spruethmagers.com' },
-  { id: 'la-diane-rosenstein', name: 'Diane Rosenstein Gallery', role: 'Venue', website: 'https://dianerosenstein.com', contactUrl: 'https://dianerosenstein.com/contact/' },
+  { id: 'la-sam-first', name: 'Sam First', role: 'Venue', website: 'https://www.samfirstbar.com', contactUrl: 'https://www.samfirstbar.com', contactEmail: 'hello@samfirstbar.com' },
+  { id: 'la-sprueth-magers', name: 'Sprüth Magers Los Angeles', role: 'Venue', website: 'https://spruethmagers.com', contactUrl: 'https://spruethmagers.com', contactEmail: 'info@spruethmagers.com' },
+  { id: 'la-diane-rosenstein', name: 'Diane Rosenstein Gallery', role: 'Venue', website: 'https://dianerosenstein.com', contactUrl: 'https://dianerosenstein.com/contact/', contactEmail: 'info@dianerosenstein.com' },
 ];
 
 type LaVenue = Omit<Venue, 'dx' | 'dy'> & { lat: number; lng: number };

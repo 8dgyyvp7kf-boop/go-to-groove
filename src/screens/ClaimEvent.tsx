@@ -17,13 +17,20 @@ export default function ClaimEvent() {
   const live = store.mode === 'live';
   const card = useOrganizerCard(orgId);
   const [host, setHost] = useState<string | null>(null);
+  const [emailHint, setEmailHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<'verified' | 'claimed' | null>(null);
 
   useEffect(() => {
     if (!live) return setHost(card?.website ? card.website.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : null);
-    remote.claimHint(orgId).then((h) => setHost(h?.host ?? null)).catch(() => {});
+    remote
+      .claimHint(orgId)
+      .then((h) => {
+        setHost(h?.host ?? null);
+        setEmailHint(h?.email_hint ?? null);
+      })
+      .catch(() => {});
   }, [live, orgId, card?.website]);
   // The main address people's emails end in: "la.smorgasburg.com" -> "smorgasburg.com". Either one counts.
   const shownHost = host ? host.split('.').slice(-2).join('.') : null;
@@ -51,7 +58,7 @@ export default function ClaimEvent() {
       <Verified size={20} />
       <span>
         <strong>How to get the Verified check:</strong> sign in with an email at your own website{shownHost ? <> (anything ending in <strong>@{shownHost}</strong>)</> : ''}, or with the
-        public email listed on your website. You'll get the check the moment you claim. Claiming with any other email works too, just without the check.
+        public email listed on your website{emailHint ? <> (<strong>{emailHint}</strong>)</> : ''}. You'll get the check the moment you claim. Claiming with any other email works too, just without the check.
       </span>
     </div>
   );
