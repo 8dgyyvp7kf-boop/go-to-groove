@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import Logo from '../components/Logo';
 import { LOAD_MILES, search, useStore } from '../state/store';
 import { CATEGORIES, DISCOVER_CHIPS, categoryInfo } from '../data/catalog';
 import { monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday } from '../lib/dates';
@@ -35,13 +36,7 @@ export default function Discover() {
   return (
     <Screen>
       <div className="between" style={{ alignItems: 'center' }}>
-        <Link to="/location" className="row" style={{ gap: 8, textDecoration: 'none' }} aria-label="Change location">
-          <Pin size={20} />
-          <div className="stack" style={{ gap: 0 }}>
-            <span className="small">Near you</span>
-            <span style={{ fontSize: 15, fontWeight: 600 }}>{live ? (state.location?.label ?? 'Set your location') : (state.location?.label ?? 'Downtown Los Angeles')}</span>
-          </div>
-        </Link>
+        <Logo />
         <div className="row" style={{ gap: 8 }}>
           {store.mode === 'live' && !store.account ? (
             <Link to="/signin?next=/" className="btn quiet" style={{ textDecoration: 'none' }}>
@@ -57,6 +52,13 @@ export default function Discover() {
           </Link>
         </div>
       </div>
+      <Link to="/location" className="row" style={{ gap: 8, textDecoration: 'none' }} aria-label="Change location">
+        <Pin size={20} />
+        <div className="stack" style={{ gap: 0 }}>
+          <span className="small">Near you</span>
+          <span style={{ fontSize: 15, fontWeight: 600 }}>{live ? (state.location?.label ?? 'Set your location') : (state.location?.label ?? 'Downtown Los Angeles')}</span>
+        </div>
+      </Link>
       <div className="between" style={{ marginTop: -6, alignItems: 'center' }}>
         <h1>Discover</h1>
         <Link to={postEventPath} className="btn primary" style={{ textDecoration: 'none', gap: 6 }}>

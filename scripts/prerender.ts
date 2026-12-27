@@ -147,7 +147,7 @@ interface Head {
 /** The built index.html with this page's title, description, share preview and (optionally) readable content. */
 function page(template: string, head: Head, body = ''): string {
   const url = `${SITE}${head.path}`;
-  const image = head.image || `${SITE}/icon-512.png`;
+  const image = head.image || `${SITE}/share.png`;
   const tags = [
     `<title>${esc(head.title)}</title>`,
     `<meta name="description" content="${esc(head.description)}" />`,
@@ -159,7 +159,7 @@ function page(template: string, head: Head, body = ''): string {
     `<meta property="og:description" content="${esc(head.description)}" />`,
     `<meta property="og:url" content="${esc(url)}" />`,
     `<meta property="og:image" content="${esc(image)}" />`,
-    `<meta name="twitter:card" content="${head.image ? 'summary_large_image' : 'summary'}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
     head.jsonLd ? `<script type="application/ld+json">${JSON.stringify(head.jsonLd).replace(/</g, '\\u003c')}</script>` : '',
   ]
     .filter(Boolean)

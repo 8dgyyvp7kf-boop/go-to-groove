@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" fill="#16161a"/>
-  <!-- A map pin whose head is a record: finding the groove near you -->
-  <path d="M512 196c-140 0-246 104-246 240 0 176 246 392 246 392s246-216 246-392c0-136-106-240-246-240z" fill="#f6f5f1"/>
-  <circle cx="512" cy="436" r="150" fill="#16161a"/>
-  <circle cx="512" cy="436" r="118" fill="none" stroke="#3a3a42" stroke-width="10"/>
-  <circle cx="512" cy="436" r="88" fill="none" stroke="#3a3a42" stroke-width="10"/>
-  <circle cx="512" cy="436" r="52" fill="#E8590C"/>
-  <circle cx="512" cy="436" r="12" fill="#16161a"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Go to Groove"><title>Go to Groove</title><rect width="200" height="200" rx="44" fill="#e0218a"/><g transform="translate(24 24) scale(0.76)"><path d="M155.2 44.8A78 78 0 1 0 178 100M128.3 71.7A40 40 0 1 0 140 100M100 100H178" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
