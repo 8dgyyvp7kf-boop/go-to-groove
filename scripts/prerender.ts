@@ -297,7 +297,7 @@ writeFileSync(
 );
 writeFileSync(
   join(DIST, 'robots.txt'),
-  ['User-agent: *', 'Allow: /', 'Disallow: /org', 'Disallow: /account', 'Disallow: /signin', 'Disallow: /claim/', 'Disallow: /add/', 'Disallow: /flyer/', '', `Sitemap: ${SITE}/sitemap.xml`, ''].join('\n'),
+  ['User-agent: *', 'Allow: /', 'Disallow: /org', 'Disallow: /account', 'Disallow: /signin', 'Disallow: /claim/', 'Disallow: /claim-event/', 'Disallow: /add/', 'Disallow: /flyer/', '', `Sitemap: ${SITE}/sitemap.xml`, ''].join('\n'),
 );
 
 console.log(`Wrote ${count} event pages from ${listings.length} listings, ${SCREENS.length} screens, sitemap.xml (${urls.length} addresses) and robots.txt.`);

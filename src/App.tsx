@@ -22,6 +22,7 @@ const OrgDashboard = lazy(() => import('./screens/OrgDashboard'));
 const OrgSignup = lazy(() => import('./screens/OrgSignup'));
 const OrgCreateEvent = lazy(() => import('./screens/OrgCreateEvent'));
 const Flyer = lazy(() => import('./screens/Flyer'));
+const ClaimEvent = lazy(() => import('./screens/ClaimEvent'));
 
 /** People see the genre picker once, before anything else. */
 function NeedsOnboarding({ children }: { children: ReactNode }) {
@@ -64,6 +65,7 @@ export default function App() {
             <Route path="/friends/:id" element={<FriendList />} />
             <Route path="/add/:handle" element={<AddFriend />} />
             <Route path="/claim/:code" element={<Claim />} />
+            <Route path="/claim-event/:orgId" element={<ClaimEvent />} />
             <Route path="/signin" element={<SignIn />} />
             <Route path="/account" element={<Account />} />
             <Route path="/location" element={<ChangeLocation />} />

@@ -202,6 +202,19 @@ do $$ begin
   raise exception 'FAILED: member read claim codes';
 exception when insufficient_privilege then raise notice 'ok: members cannot read claim codes';
 end $$;
+-- B asks to claim the unclaimed organizer; can't ask twice, can't approve themself, others can't see it.
+insert into claim_requests (organizer_id, name, role, email, note) values ('10000000-0000-0000-0000-0000000000c1', 'B', 'venue', 'b@example.com', 'I run the hall');
+select pg_temp.check((select count(*) from claim_requests) = 1, 'members can ask to claim an unclaimed organizer');
+do $$ begin
+  insert into claim_requests (organizer_id, name, role, email) values ('10000000-0000-0000-0000-0000000000c1', 'B', 'venue', 'b@example.com');
+  raise exception 'FAILED: asked twice';
+exception when unique_violation then raise notice 'ok: one claim request per organizer';
+end $$;
+do $$ begin
+  update claim_requests set status = 'approved';
+  raise exception 'FAILED: approved own claim request';
+exception when insufficient_privilege then raise notice 'ok: cannot approve own claim request';
+end $$;
 -- Nobody can edit an unclaimed organizer's events
 update events set title = 'Hijacked' where external_id = 'real-show';
 select pg_temp.check((select title from events where external_id = 'real-show') = 'Real Show', 'unclaimed listings cannot be edited');
@@ -213,11 +226,65 @@ update venues set name = 'Claimed Hall' where id = '20000000-0000-0000-0000-0000
 select pg_temp.check((select name from venues where id = '20000000-0000-0000-0000-0000000000c1') = 'Claimed Hall', 'B can edit claimed venue');
 reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check((select count(*) from claim_requests) = 0, 'others cannot see claim requests');
+do $$ begin
+  insert into claim_requests (organizer_id, name, role, email) values ('10000000-0000-0000-0000-0000000000c1', 'C', 'venue', 'c@example.com');
+  raise exception 'FAILED: asked to claim an owned organizer';
+exception when insufficient_privilege then raise notice 'ok: claimed organizers cannot be requested';
+end $$;
 do $$ begin
   perform claim_organizer('secret-claim-code-123');
   raise exception 'FAILED: link used twice';
 exception when no_data_found then raise notice 'ok: a link works once';
 end $$;
+reset role;
+
+-- Easy verification. C (c@example.com) claims an example.com organizer instantly; not one at another domain.
+insert into organizers (id, name, role, website) values
+  ('10000000-0000-0000-0000-0000000000c2', 'Example Club', 'Venue', 'https://www.example.com/events'),
+  ('10000000-0000-0000-0000-0000000000c3', 'Other Hall', 'Venue', 'https://otherhall.org'),
+  ('10000000-0000-0000-0000-0000000000c4', 'Third Room', 'Venue', 'https://thirdroom.org');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000d', 'd@gmail.com');
+insert into profiles (id, handle) values ('00000000-0000-0000-0000-00000000000d', 'dee') on conflict do nothing;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.check(not claim_by_email('10000000-0000-0000-0000-0000000000c3'), 'an email at another domain does not claim');
+select pg_temp.check(claim_by_email('10000000-0000-0000-0000-0000000000c2'), 'an email at the organizer''s own domain claims at once');
+select pg_temp.check((select owner = auth.uid() and verified from organizers where id = '10000000-0000-0000-0000-0000000000c2'), 'C owns and is verified');
+do $$ begin
+  perform review_claim_request(gen_random_uuid(), true);
+  raise exception 'FAILED: a member reviewed claims';
+exception when insufficient_privilege then raise notice 'ok: only admins review claims';
+end $$;
+reset role;
+insert into organizers (id, name, role, website) values ('10000000-0000-0000-0000-0000000000c5', 'Gmail Lounge', 'Venue', 'https://gmaillounge.com');
+insert into organizer_claims (organizer_id, code, contact_email) values ('10000000-0000-0000-0000-0000000000c5', 'another-secret-code-456', 'D@gmail.com');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+select pg_temp.check(not claim_by_email('10000000-0000-0000-0000-0000000000c3'), 'free email addresses never claim');
+select pg_temp.check((select email_hint from claim_hint('10000000-0000-0000-0000-0000000000c5')) = 'D•••@gmail.com', 'claim page shows the public email masked');
+select pg_temp.check(claim_by_email('10000000-0000-0000-0000-0000000000c5'), 'signing in with the public email claims at once');
+reset role;
+update organizers set owner = null where id = '10000000-0000-0000-0000-0000000000c5';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+insert into claim_requests (organizer_id, name, role, email) values ('10000000-0000-0000-0000-0000000000c3', 'Dee', 'venue', 'd@gmail.com');
+insert into claim_requests (organizer_id, name, role, email) values ('10000000-0000-0000-0000-0000000000c4', 'Dee', 'venue', 'd@gmail.com');
+reset role;
+insert into admins (user_id) values ('00000000-0000-0000-0000-00000000000b');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.check((select count(*) from claim_requests where status = 'pending' and user_id = '00000000-0000-0000-0000-00000000000d') = 2, 'admins see pending claim requests');
+select review_claim_request((select id from claim_requests where organizer_id = '10000000-0000-0000-0000-0000000000c4'), false);
+reset role;
+insert into organizers (id, name, role, website) values ('10000000-0000-0000-0000-0000000000c6', 'Open Room', 'Venue', 'https://openroom.org');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000e', 'e@gmail.com');
+insert into profiles (id, handle) values ('00000000-0000-0000-0000-00000000000e', 'eee') on conflict do nothing;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
+select pg_temp.check(claim_listing('10000000-0000-0000-0000-0000000000c6') = 'claimed', 'anyone signed in can claim an unclaimed page');
+select pg_temp.check((select owner = auth.uid() and not verified from organizers where id = '10000000-0000-0000-0000-0000000000c6'), 'an open claim is not marked verified');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select review_claim_request((select id from claim_requests where organizer_id = '10000000-0000-0000-0000-0000000000c3'), true);
+select pg_temp.check((select owner from organizers where id = '10000000-0000-0000-0000-0000000000c3') = '00000000-0000-0000-0000-00000000000d', 'approving hands the listings over');
+select pg_temp.check((select status from claim_requests where organizer_id = '10000000-0000-0000-0000-0000000000c4') = 'declined', 'declining marks the request');
+select pg_temp.check((select owner from organizers where id = '10000000-0000-0000-0000-0000000000c4') is null, 'declined listings stay unclaimed');
 reset role;
 
 -- Signed-out visitors can search live events but cannot delete accounts.

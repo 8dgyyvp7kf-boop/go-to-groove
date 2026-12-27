@@ -148,6 +148,8 @@ export interface Store {
   becomeOrganizer: (o: { name: string; role: string; website?: string; verificationMethod: string; verificationNote?: string }) => Promise<void>;
   /** Takes over listings added for an organizer before they joined, with the code from their invitation link. */
   claimOrganizer: (code: string) => Promise<Organizer>;
+  /** Takes over an unclaimed organizer's listings from its event page. */
+  claimListing: (organizerId: string) => Promise<'verified' | 'claimed'>;
   addVenue: (v: { name: string; type: string; address: string; lat: number; lng: number }) => Promise<Venue>;
   /** Venues already on the site that match a name or address, one per place (same name and address). */
   findVenues: (text: string) => Promise<Venue[]>;
@@ -558,6 +560,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [userId, merge],
   );
 
+  const claimListing = useCallback<Store['claimListing']>(
+    async (organizerId) => {
+      if (!isLive) {
+        setState((s) => ({ ...s, organizerSignedUp: true }));
+        return 'claimed';
+      }
+      if (!userId) throw new Error('Sign in to claim these listings.');
+      const { organizer: o, result } = await remote.claimListing(organizerId, userId);
+      setOrganizer(o);
+      merge(await remote.organizerListings(o.id));
+      return result;
+    },
+    [userId, merge],
+  );
+
   const addVenue = useCallback<Store['addVenue']>(
     async (v) => {
       if (!isLive) {
@@ -770,6 +787,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     myEvents,
     becomeOrganizer,
     claimOrganizer,
+    claimListing,
     addVenue,
     findVenues,
     saveEvent,

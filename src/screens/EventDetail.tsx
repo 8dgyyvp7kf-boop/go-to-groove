@@ -14,6 +14,7 @@ import HostedBy from '../components/HostedBy';
 import { Back, Bell, Calendar, Check, Chevron, Flag, Navigate, People, Pin, Qr, Repeat, Share, Star } from '../components/Icons';
 import InviteToEvent from '../components/InviteToEvent';
 import EventImage from '../components/EventImage';
+import ClaimCard from '../components/ClaimCard';
 import type { Plan, Reminder } from '../types';
 
 const REMINDERS: [Reminder, string][] = [
@@ -119,6 +120,7 @@ export default function EventDetail() {
             o.series.source === 'ticketmaster' && <span className="small">Listed from Ticketmaster</span>
           )}
         </div>
+        {fromOrganizer && <ClaimCard organizerId={o.series.organizerId} eventKey={o.key} />}
 
         <div className="stack">
           <div className="grid2" role="group" aria-label="Your plans">

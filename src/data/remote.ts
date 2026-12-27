@@ -450,6 +450,25 @@ export async function claimOrganizer(code: string, userId: string): Promise<Orga
   return o;
 }
 
+/** Takes over an unclaimed organizer's listings. "verified" when the email matched their website, else "claimed". */
+export async function claimListing(organizerId: string, userId: string): Promise<{ organizer: Organizer; result: 'verified' | 'claimed' }> {
+  const result = check(await db().rpc('claim_listing', { p_org: organizerId })) as 'verified' | 'claimed';
+  const o = await myOrganizer(userId);
+  if (!o) throw new Error('Claimed, but the organizer could not be loaded. Try again.');
+  return { organizer: o, result };
+}
+
+export interface ClaimHint {
+  name: string;
+  host: string | null;
+  claimed: boolean;
+}
+
+export async function claimHint(organizerId: string): Promise<ClaimHint | null> {
+  const rows = check(await db().rpc('claim_hint', { p_org: organizerId })) as { name: string; host: string | null; claimed: boolean }[];
+  return rows?.[0] ?? null;
+}
+
 export async function organizerListings(organizerId: string): Promise<Listings> {
   const venues = (check(await db().from('venues').select('*').eq('organizer_id', organizerId)) as VenueRow[]).map(toVenue);
   const rows = check(await db().from('events').select('*, venue:venues(*)').eq('organizer_id', organizerId)) as (EventRow & { venue: VenueRow })[];

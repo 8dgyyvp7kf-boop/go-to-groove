@@ -18,8 +18,13 @@ export function roleLabel(role: string): 'venue' | 'artist' | 'event promoter' {
 }
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-/** Who added the event: the organizer's logo (or initials), name, whether they're a venue, artist or event promoter, and their Verified badge. */
-export default function HostedBy({ organizerId }: { organizerId: string }) {
+/** Forgets a cached organizer card (after someone claims it). */
+export function forgetOrganizerCard(organizerId: string) {
+  cache.delete(organizerId);
+}
+
+/** An organizer's public card: name, role, logo, Verified, and whether anyone has claimed it yet. */
+export function useOrganizerCard(organizerId: string): Card | null {
   const [org, setOrg] = useState<Card | null>(() => cache.get(organizerId) ?? null);
 
   useEffect(() => {
@@ -42,7 +47,12 @@ export default function HostedBy({ organizerId }: { organizerId: string }) {
       gone = true;
     };
   }, [organizerId]);
+  return org;
+}
 
+/** Who added the event: the organizer's logo (or initials), name, whether they're a venue, artist or event promoter, and their Verified badge. */
+export default function HostedBy({ organizerId }: { organizerId: string }) {
+  const org = useOrganizerCard(organizerId);
   if (!org) return null;
   return (
     <div className="row" style={{ gap: 10, alignItems: 'center' }}>
