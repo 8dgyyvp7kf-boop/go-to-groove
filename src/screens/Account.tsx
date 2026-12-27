@@ -128,7 +128,7 @@ export default function Account() {
           onChange={(v) => update((s) => ({ ...s, sharing: v }))}
           options={[['private', 'Only me'], ['friends', 'Friends']]}
         />
-        <span className="small">Never the public. Your location is never shared.</span>
+        <span className="small">Never the public. Your location is never shown to friends.</span>
         {profile && (
           <>
             <span style={{ fontSize: 15, fontWeight: 600, marginTop: 8 }}>Let people find me by name, email or Instagram?</span>

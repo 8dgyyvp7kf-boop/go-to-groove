@@ -45,7 +45,7 @@ export function Privacy() {
       <h2>Services we use</h2>
       <ul>
         <li>Supabase, to store accounts and app data and send sign-in emails.</li>
-        <li>MapTiler, for maps and place search. Place searches and map views are sent to them.</li>
+        <li>OpenFreeMap, for maps, and Photon by komoot, for place search. Map views, place searches and, when you use your current location, your position (to name your area) are sent to them, but not who you are.</li>
         <li>Ticketmaster, as a source of public event listings. We don't send them your personal information.</li>
         <li>Apple and Google, if you use the phone apps, under their own policies.</li>
       </ul>

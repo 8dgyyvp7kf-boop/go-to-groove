@@ -7,6 +7,8 @@ dist
 .env
 .env.*
 !.env.example
+# Public settings only (address and publishable key), so phone builds use the real database.
+!.env.production
 go-to-groove-code.zip
 
 # Claim codes are secret

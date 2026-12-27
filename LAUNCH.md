@@ -67,7 +67,7 @@ The website is installable: on iPhone, Share → Add to Home Screen; on Android,
 
 ## 5. Build the phone apps
 
-Do this after the website works, using the same `.env.production`.
+Do this after the website works. `.env.production` already holds the public settings, so the apps use the real database (without it they would show sample events).
 
 ```sh
 npm install
@@ -101,7 +101,7 @@ You need:
 |---|---|---|---|
 | Email address | Yes | Yes | Account |
 | Name, username, Instagram username (optional) | Yes | Yes | Account, friends |
-| Location (precise and approximate) | Sent to find nearby events, **not stored** | No | App functionality |
+| Location (precise and approximate) | Sent to find nearby events and name the area, **not stored** | No | App functionality |
 | Saved events, friends | Yes | Yes | App functionality |
 | Organizer listings | Yes | Yes | App functionality |
 

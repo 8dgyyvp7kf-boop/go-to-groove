@@ -40,7 +40,7 @@ export default function LocationPicker({ onDone }: { onDone?: () => void }) {
     <div className="stack" style={{ gap: 14 }}>
       <div className="stack" style={{ gap: 6 }}>
         <h2 style={{ fontSize: 22 }}>Where are you?</h2>
-        <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>We show events nearest to you first. Your location stays on your device and is never shown to friends.</p>
+        <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>We show events nearest to you first. We use your location to find events, don't save it with your account, and never show it to friends.</p>
       </div>
       <button type="button" className="btn primary big" onClick={useDevice} disabled={busy}>
         <Pin size={18} /> {busy ? 'Finding you…' : 'Use my current location'}

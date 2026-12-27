@@ -73,16 +73,16 @@ export default function MapView() {
         </>
         )}
         <div className="map-top">
-          <label className="search" style={{ flex: 1 }}>
+          <label className="search" style={{ flex: 1, minWidth: 0 }}>
             <Search size={18} />
             <span className="sr">Search</span>
-            <input type="search" placeholder="Search this area" value={f.query} onChange={(e) => store.update((s) => ({ ...s, filters: { ...s.filters, query: e.target.value } }))} />
+            <input type="search" style={{ minWidth: 0 }} placeholder="Search this area" value={f.query} onChange={(e) => store.update((s) => ({ ...s, filters: { ...s.filters, query: e.target.value } }))} />
           </label>
           <Link to="/" className="btn primary" style={{ minHeight: 48 }}>
             <ListIcon size={18} />
             List
           </Link>
-          <Link to="/filters" className="icon-btn" aria-label="Filters" style={{ width: 48, height: 48 }}>
+          <Link to="/filters" className="icon-btn" aria-label="Filters" style={{ width: 48, height: 48, flex: 'none' }}>
             <Sliders size={20} />
           </Link>
         </div>
