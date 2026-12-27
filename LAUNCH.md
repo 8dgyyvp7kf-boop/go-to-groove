@@ -100,7 +100,7 @@ You need:
 | Data | Collected? | Linked to the person? | Why |
 |---|---|---|---|
 | Email address | Yes | Yes | Account |
-| Name, username | Yes | Yes | Account, friends |
+| Name, username, Instagram username (optional) | Yes | Yes | Account, friends |
 | Location (precise and approximate) | Sent to find nearby events, **not stored** | No | App functionality |
 | Saved events, friends | Yes | Yes | App functionality |
 | Organizer listings | Yes | Yes | App functionality |

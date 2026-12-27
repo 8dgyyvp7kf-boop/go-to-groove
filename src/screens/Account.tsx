@@ -27,26 +27,39 @@ export default function Account() {
   const profile = account?.profile;
   const [name, setName] = useState(profile?.displayName ?? '');
   const [handle, setHandle] = useState(profile?.handle ?? '');
+  const [instagram, setInstagram] = useState(profile?.instagram ?? '');
   const [note, setNote] = useState('');
+  const [privacyNote, setPrivacyNote] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (profile) {
       setName(profile.displayName === profile.handle ? '' : profile.displayName);
       setHandle(profile.handle);
+      setInstagram(profile.instagram ?? '');
     }
-  }, [profile]);
+    // Only when these saved values change, so switching a privacy setting doesn't clear what's being typed.
+  }, [profile?.id, profile?.displayName, profile?.handle, profile?.instagram]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveProfile = async () => {
     setBusy(true);
     setNote('');
     try {
-      await store.saveProfile({ displayName: name, handle });
+      await store.saveProfile({ displayName: name, handle, instagram });
       setNote('Saved.');
     } catch (e) {
       setNote(e instanceof Error ? e.message : "That didn't save.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const setDiscoverable = async (discoverable: boolean) => {
+    setPrivacyNote('');
+    try {
+      await store.saveProfile({ discoverable });
+    } catch (e) {
+      setPrivacyNote(e instanceof Error ? e.message : "That didn't save.");
     }
   };
 
@@ -92,10 +105,14 @@ export default function Account() {
               onPick={store.setProfilePicture}
             />
           )}
-          <label className="lbl">Your name<input className="field" value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} /></label>
+          <label className="lbl">Your name (helps friends find you)<input className="field" value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} /></label>
           <label className="lbl">
             Username (friends add you with this)
             <input className="field" value={handle} autoCapitalize="none" autoCorrect="off" maxLength={30} onChange={(e) => setHandle(e.target.value.toLowerCase())} />
+          </label>
+          <label className="lbl">
+            Instagram username (optional)
+            <input className="field" value={instagram} placeholder="yourname" autoCapitalize="none" autoCorrect="off" maxLength={100} onChange={(e) => setInstagram(e.target.value)} />
           </label>
           <button type="button" className="btn" disabled={busy} onClick={saveProfile}>Save</button>
           {note && <span className="small" role="status">{note}</span>}
@@ -112,6 +129,23 @@ export default function Account() {
           options={[['private', 'Only me'], ['friends', 'Friends']]}
         />
         <span className="small">Never the public. Your location is never shared.</span>
+        {profile && (
+          <>
+            <span style={{ fontSize: 15, fontWeight: 600, marginTop: 8 }}>Let people find me by name, email or Instagram?</span>
+            <Segmented
+              label="Let people find me by name, email or Instagram"
+              value={profile.discoverable ? 'yes' : 'no'}
+              onChange={(v) => setDiscoverable(v === 'yes')}
+              options={[['yes', 'Yes'], ['no', 'No']]}
+            />
+            <span className="small">
+              {profile.discoverable
+                ? 'Signed-in members can find you and send a friend request. Your email is never shown.'
+                : 'Only people who know your exact username, or have your invite link, can send you a friend request.'}
+            </span>
+            {privacyNote && <span className="small" role="status">{privacyNote}</span>}
+          </>
+        )}
       </section>
 
       <section className="stack" style={{ gap: 0 }}>

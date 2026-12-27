@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('../lib/supabase', () => ({ db: () => { throw new Error('no db in tests'); } }));
-import { fromSeries, initialsOf, toSeries, type EventRow } from './remote';
+import { cleanInstagram, fromSeries, initialsOf, toSeries, type EventRow } from './remote';
 import { lastDate } from '../lib/recurrence';
 
 const row: EventRow = {
@@ -47,4 +47,13 @@ describe('lastDate', () => {
     expect(lastDate({ ...base, recurrence: { freq: 'daily', interval: 1, ends: { kind: 'date', date: '2027-05-01' } } })).toBe('2027-05-01');
     expect(lastDate({ ...base, recurrence: { freq: 'yearly', interval: 2, ends: { kind: 'count', count: 3 } } })).toBe('2031-01-07');
   });
+});
+
+describe('cleanInstagram', () => {
+  it.each([
+    ['@Dana.Art', 'dana.art'],
+    [' https://www.instagram.com/Dana.Art/?hl=en ', 'dana.art'],
+    ['instagram.com/dana.art', 'dana.art'],
+    ['', ''],
+  ])('%j becomes %j', (typed, expected) => expect(cleanInstagram(typed)).toBe(expected));
 });

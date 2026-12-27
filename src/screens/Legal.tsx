@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { config } from '../lib/config';
 import { Back } from '../components/Icons';
 
-const UPDATED = 'December 19, 2026';
+const UPDATED = 'December 26, 2026';
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   const navigate = useNavigate();
@@ -30,9 +30,9 @@ export function Privacy() {
       <p>{co} ("we") runs Go to Groove, an app for finding events near you. This policy explains what we collect, why, and the choices you have.</p>
       <h2>What we collect</h2>
       <ul>
-        <li><strong>Account details:</strong> your email address, and the name and username you choose.</li>
+        <li><strong>Account details:</strong> your email address, and the name, username and Instagram username you choose to add.</li>
         <li><strong>Your choices in the app:</strong> genres and event types you like, events you save as Going or Interested, reminders, and your sharing setting.</li>
-        <li><strong>Friends:</strong> who you send requests to and who you're friends with.</li>
+        <li><strong>Friends:</strong> who you send requests to and who you're friends with. We also keep the times of your most recent friend searches to prevent misuse, but not what you searched for.</li>
         <li><strong>Location:</strong> when you use your current location, your device sends it to our servers to find nearby events. We don't store it with your account or share it with friends. The place you searched from is kept only on your device.</li>
         <li><strong>Organizer details:</strong> if you list events, your organizer name, website, venues and listings, and what you tell us to verify you.</li>
         <li><strong>Reports:</strong> if you report a listing or person, what you reported and why.</li>
@@ -41,6 +41,7 @@ export function Privacy() {
       <p>To show events near you, save your plans, let your friends see what you share with them, send the reminders you ask for, check organizers, keep the app safe, and answer you when you contact us. We don't sell your personal information and we don't show ads based on it.</p>
       <h2>Who can see what</h2>
       <p>Your saved events are visible only to you, or to friends you've accepted if you choose "Friends". Events you hide are never shown to friends. Organizer listings are public.</p>
+      <p>Signed-in members can find you by your name, your full email address or your Instagram username, and see your name, username and picture. Someone who searches for your email or Instagram username learns that it belongs to your profile, but we never show your email address. Turn this off in Account → Privacy; people who know your exact username can still find you. Friends, and people with a friend request between you, can also see the genres you like and your Instagram username.</p>
       <h2>Services we use</h2>
       <ul>
         <li>Supabase, to store accounts and app data and send sign-in emails.</li>

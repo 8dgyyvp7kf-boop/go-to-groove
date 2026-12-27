@@ -141,6 +141,11 @@ export interface FriendRequest {
   avatarUrl?: string;
 }
 
+/** Someone found by the friend search. `instagram` is set only when that's what they were found by. */
+export interface PersonFound extends FriendRequest {
+  instagram?: string;
+}
+
 /** A friend inviting this person to one date of an event. */
 export interface Invite {
   id: string;

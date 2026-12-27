@@ -48,7 +48,7 @@ GitHub runs all of these on every push (`.github/workflows/ci.yml`).
 - Sign in with an email code; there are no passwords.
 - Saved list: Going / Interested / Past. Visible to "Only me" or "Friends", never the public.
 - Friends:
-  - Add by username or invite link.
+  - Find by name, exact email, username or Instagram username, or send an invite link. People can opt out in Account.
   - Accept or decline requests.
   - See what friends are saving.
   - Remove or block.

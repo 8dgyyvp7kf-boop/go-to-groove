@@ -3,7 +3,7 @@
 import { db } from '../lib/supabase';
 import { lastDate } from '../lib/recurrence';
 import { MAX_TYPE_TAGS, MAX_VENUE_TAGS } from './catalog';
-import type { Category, DateStr, EventSeries, Friend, FriendRequest, Invite, Organizer, Plan, Recurrence, Reminder, Venue } from '../types';
+import type { Category, DateStr, EventSeries, Friend, FriendRequest, Invite, Organizer, PersonFound, Plan, Recurrence, Reminder, Venue } from '../types';
 
 export interface VenueRow {
   id: string;
@@ -50,6 +50,8 @@ interface ProfileRow {
   types: string[];
   sharing: 'private' | 'friends';
   avatar_url: string | null;
+  instagram?: string | null;
+  discoverable?: boolean;
 }
 
 interface PlanRow {
@@ -70,6 +72,10 @@ export interface Profile {
   types: Category[];
   sharing: 'private' | 'friends';
   avatarUrl?: string;
+  /** As typed by the person: nothing checks that it's theirs. */
+  instagram?: string;
+  /** Whether people can find them by name, email or Instagram. */
+  discoverable: boolean;
 }
 
 /** A venue with its real position; dx/dy are filled in later from the person's location. */
@@ -159,6 +165,8 @@ function toProfile(r: ProfileRow): Profile {
     types: (r.types ?? []) as Category[],
     sharing: r.sharing,
     avatarUrl: r.avatar_url ?? undefined,
+    instagram: r.instagram ?? undefined,
+    discoverable: r.discoverable ?? true,
   };
 }
 
@@ -223,7 +231,19 @@ export async function myProfile(userId: string): Promise<Profile> {
   return toProfile(check(await db().from('profiles').select('*').eq('id', userId).single()) as ProfileRow);
 }
 
-export async function saveProfile(userId: string, p: Partial<Pick<Profile, 'displayName' | 'handle' | 'genres' | 'types' | 'sharing' | 'color'>> & { avatarUrl?: string | null }) {
+const INSTAGRAM_HELP = 'Instagram usernames are up to 30 letters, numbers, dots or underscores.';
+
+/** "@Dana.Art" and "https://www.instagram.com/dana.art/" both become "dana.art". */
+export function cleanInstagram(input: string): string {
+  return input
+    .trim()
+    .replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/^@/, '')
+    .toLowerCase();
+}
+
+export async function saveProfile(userId: string, p: Partial<Pick<Profile, 'displayName' | 'handle' | 'genres' | 'types' | 'sharing' | 'color' | 'instagram' | 'discoverable'>> & { avatarUrl?: string | null }) {
   const row: Record<string, unknown> = {};
   if (p.displayName !== undefined) row.display_name = p.displayName.trim() || null;
   if (p.handle !== undefined) row.handle = p.handle.trim().toLowerCase();
@@ -231,10 +251,13 @@ export async function saveProfile(userId: string, p: Partial<Pick<Profile, 'disp
   if (p.types !== undefined) row.types = p.types;
   if (p.sharing !== undefined) row.sharing = p.sharing;
   if (p.color !== undefined) row.color = p.color;
+  if (p.instagram !== undefined) row.instagram = cleanInstagram(p.instagram) || null;
+  if (p.discoverable !== undefined) row.discoverable = p.discoverable;
   if (p.avatarUrl !== undefined) row.avatar_url = p.avatarUrl;
   const res = await db().from('profiles').update(row).eq('id', userId);
   if (res.error) {
     if (res.error.code === '23505') throw new Error('That username is taken.');
+    if (res.error.code === '23514' && res.error.message.includes('instagram')) throw new Error(INSTAGRAM_HELP);
     if (res.error.code === '23514') throw new Error('Usernames are 3 to 30 lowercase letters, numbers, dots or underscores.');
     throw new Error(res.error.message);
   }
@@ -332,6 +355,18 @@ export async function friendsData(userId: string): Promise<FriendsData> {
       return from ? [{ id: r.id, key: planKey(r), from, seen: r.seen }] : [];
     }),
   };
+}
+
+/** People matching a name, exact email, username or Instagram username. At most 10. */
+export async function searchPeople(text: string): Promise<PersonFound[]> {
+  const q = /instagram\.com\//i.test(text) ? cleanInstagram(text) : text.trim();
+  if (q.replace(/^@/, '').length < 2) return [];
+  const rows = check(await db().rpc('search_people', { p_query: q })) as
+    { id: string; handle: string; display_name: string | null; color: string; avatar_url: string | null; instagram: string | null }[];
+  return rows.map((r) => {
+    const name = r.display_name || r.handle;
+    return { id: r.id, name, handle: r.handle, initials: initialsOf(name), color: r.color, avatarUrl: r.avatar_url ?? undefined, instagram: r.instagram ?? undefined };
+  });
 }
 
 /** Sends a friend request by username. Returns what to tell the person. */

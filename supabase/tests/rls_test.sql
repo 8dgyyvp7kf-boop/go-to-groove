@@ -344,4 +344,55 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'ok: anon cannot delete accounts';
 end $$;
 reset role;
+-- Finding people by name, email, Instagram or username.
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-0000-0000-0000000000d1', 'Dana@Example.com', now()),
+  ('00000000-0000-0000-0000-0000000000d2', 'hidden@example.com', now()),
+  ('00000000-0000-0000-0000-0000000000d3', 'unconfirmed@example.com', null),
+  ('00000000-0000-0000-0000-0000000000d4', 'searcher@example.com', now());
+update profiles set display_name = 'Dana  Rivera', instagram = 'dana.art' where id = '00000000-0000-0000-0000-0000000000d1';
+update profiles set display_name = 'Dana Hidden', instagram = 'hidden.art', handle = 'hidden_one', discoverable = false where id = '00000000-0000-0000-0000-0000000000d2';
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d4');
+select pg_temp.check((select array_agg(display_name) from search_people('dana')) = '{Dana  Rivera}', 'found by first name, without people who opted out');
+select pg_temp.check((select count(*) from search_people(' RIV ')) = 1, 'found by the start of a last name');
+select pg_temp.check((select count(*) from search_people('Dana Rivera')) = 1, 'found by full name');
+select pg_temp.check((select count(*) from search_people('ivera')) = 0, 'not found by the middle of a name');
+select pg_temp.check((select count(*) from search_people('%')) + (select count(*) from search_people('__')) + (select count(*) from search_people('d')) + (select count(*) from search_people('@')) + (select count(*) from search_people(null)) = 0, 'wildcards and single letters find nobody');
+select pg_temp.check((select count(*) from search_people('dana@example.com')) = 1, 'found by exact email');
+select pg_temp.check((select count(*) from search_people('dana@example')) + (select count(*) from search_people('@example.com')) = 0, 'part of an email finds nobody');
+select pg_temp.check((select count(*) from search_people('unconfirmed@example.com')) = 0, 'unconfirmed emails are not found');
+select pg_temp.check((select instagram from search_people('@Dana.Art')) = 'dana.art', 'found by Instagram');
+select pg_temp.check((select instagram from search_people('dana')) is null, 'Instagram is shown only when searched for');
+select pg_temp.check((select count(*) from search_people('hidden@example.com')) + (select count(*) from search_people('hidden.art')) + (select count(*) from search_people('hidden')) = 0, 'opting out hides name, email and Instagram');
+select pg_temp.check((select count(*) from search_people('@hidden_one')) = 1, 'the exact username still works after opting out');
+select pg_temp.check((select count(*) from search_people('searcher@example.com')) = 0, 'people do not find themselves');
+do $$ begin
+  perform count(*) from person_searches;
+  raise exception 'FAILED: read the search log';
+exception when insufficient_privilege then raise notice 'ok: the search log is private';
+end $$;
+do $$ begin
+  update profiles set instagram = 'https://instagram.com/x' where id = auth.uid();
+  raise exception 'FAILED: bad Instagram username accepted';
+exception when check_violation then raise notice 'ok: bad Instagram usernames are refused';
+end $$;
+do $$ begin
+  for i in 1..60 loop perform search_people('dana'); end loop;
+  raise exception 'FAILED: no search limit';
+exception when check_violation then raise notice 'ok: searches are limited';
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
+insert into blocks (blocked_profile) values ('00000000-0000-0000-0000-0000000000d2');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d2');
+select pg_temp.check((select count(*) from search_people('dana@example.com')) = 0, 'blocked people cannot find each other');
+reset role;
+set role anon;
+do $$ begin
+  perform search_people('dana');
+  raise exception 'FAILED: anon searched for people';
+exception when insufficient_privilege then raise notice 'ok: signed-out visitors cannot search for people';
+end $$;
+reset role;
 select 'ALL RLS CHECKS PASSED';

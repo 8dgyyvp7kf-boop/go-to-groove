@@ -5,13 +5,14 @@ import { formatShort, formatTime, today } from '../lib/dates';
 import { Avatar, Screen } from '../components/ui';
 import { Chevron, Search } from '../components/Icons';
 import InviteFriends from '../components/InviteFriends';
-import type { Friend, Occurrence } from '../types';
+import type { Friend, Occurrence, PersonFound } from '../types';
 
 export default function Friends() {
   const store = useStore();
   const { occurrence, friends, requests, sentRequests, mode, account } = store;
   const t = today();
-  const [handle, setHandle] = useState('');
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<PersonFound[] | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   // Friends' invites to upcoming events. Opening this tab marks them seen.
@@ -21,14 +22,27 @@ export default function Friends() {
     if (store.invites.some((i) => !i.seen)) store.markInvitesSeen();
   }, [store.invites]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const add = async (e: FormEvent) => {
+  const search = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setNote('');
+    setFound(null);
     try {
-      setNote(await store.sendRequest(handle));
-      setHandle('');
+      const people = await store.searchPeople(query);
+      setFound(people);
+      if (!people.length) setNote("No one found. Check the spelling, or send them your invite link above.");
     } catch (err) {
-      setNote(err instanceof Error ? err.message : 'That didn\'t work. Try again.');
+      setNote(err instanceof Error ? err.message : "That didn't work. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const add = async (p: PersonFound) => {
+    setBusy(true);
+    try {
+      setNote(await store.sendRequest(p.handle));
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : "That didn't work. Try again.");
     } finally {
       setBusy(false);
     }
@@ -102,14 +116,39 @@ export default function Friends() {
       )}
       <InviteFriends handle={myHandle} />
       <section className="stack">
-        <form className="row" onSubmit={add} style={{ gap: 8 }}>
-          <label className="search" style={{ flex: 1 }}>
+        <h2 className="overline">Find friends</h2>
+        <form className="row" onSubmit={search} style={{ gap: 8 }}>
+          <label className="search" style={{ flex: 1, minWidth: 0 }}>
             <Search size={18} />
-            <span className="sr">Add a friend by username</span>
-            <input type="text" autoCapitalize="none" autoCorrect="off" placeholder="Add by username" value={handle} onChange={(e) => setHandle(e.target.value)} />
+            <span className="sr">Find friends by name, email, username or Instagram</span>
+            <input type="search" style={{ minWidth: 0 }} enterKeyHint="search" autoCapitalize="none" autoCorrect="off" maxLength={254} placeholder="Name, email or @username" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
-          <button type="submit" className="btn primary" style={{ minHeight: 48 }} disabled={busy || !handle.trim()}>Add</button>
+          <button type="submit" className="btn primary" style={{ minHeight: 48 }} disabled={busy || query.trim().replace(/^@/, '').length < 2}>Search</button>
         </form>
+        <span className="small">Instagram usernames work too. Emails need to be typed in full.</span>
+        {found?.map((p) => {
+          const asked = sentRequests.some((r) => r.id === p.id);
+          const asksMe = requests.some((r) => r.id === p.id);
+          return (
+            <div key={p.id} className="card row" style={{ padding: '12px 14px', gap: 12 }}>
+              <Avatar f={p} size={44} />
+              <span className="stack" style={{ flex: 1, gap: 2, minWidth: 0, overflowWrap: 'anywhere' }}>
+                <span style={{ fontSize: 15, fontWeight: 600 }}>{p.name}</span>
+                <span className="small">@{p.handle}</span>
+                {p.instagram && <span className="small">Instagram: {p.instagram} (added by them, not checked)</span>}
+              </span>
+              {friends.some((f) => f.id === p.id) ? (
+                <Link to={`/friends/${p.id}`} className="btn quiet" style={{ minHeight: 44, fontSize: 13, padding: '0 12px', textDecoration: 'none' }}>Friends</Link>
+              ) : asksMe ? (
+                <button type="button" className="btn primary" style={{ minHeight: 44, fontSize: 13, padding: '0 12px' }} onClick={() => answer(p.id, true)}>Accept</button>
+              ) : asked ? (
+                <span className="small" style={{ fontWeight: 600 }}>Requested</span>
+              ) : (
+                <button type="button" className="btn primary" style={{ minHeight: 44, fontSize: 13, padding: '0 12px' }} disabled={busy} aria-label={`Add ${p.name}`} onClick={() => add(p)}>Add</button>
+              )}
+            </div>
+          );
+        })}
         {note && <span className="small" role="status">{note}</span>}
         {myHandle && <span className="small">Your username is @{myHandle}. Change it in <Link to="/account">Account</Link>.</span>}
       </section>

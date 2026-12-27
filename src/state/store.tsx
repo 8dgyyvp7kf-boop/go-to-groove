@@ -3,7 +3,7 @@
 // - demo: no database. Real Los Angeles listings (src/data/losAngeles.ts); friends and organizer made up.
 // Screens use the same store either way.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Category, DateStr, EventSeries, Friend, FriendRequest, Invite, Occurrence, Organizer, Place, Plan, Reminder, Venue } from '../types';
+import type { Category, DateStr, EventSeries, Friend, FriendRequest, Invite, Occurrence, Organizer, Place, PersonFound, Plan, Reminder, Venue } from '../types';
 import { addDays, timeOfDay, today, type TimeOfDay } from '../lib/dates';
 import { datesBetween } from '../lib/recurrence';
 import { relativeMiles } from '../lib/geo';
@@ -136,6 +136,8 @@ export interface Store {
   sentRequests: FriendRequest[];
   answerRequest: (id: string, accept: boolean) => Promise<void>;
   sendRequest: (handle: string) => Promise<string>;
+  /** Finds people by name, exact email, username or Instagram username. */
+  searchPeople: (text: string) => Promise<PersonFound[]>;
   removeFriend: (id: string) => Promise<void>;
   blockPerson: (id: string) => Promise<void>;
   /** Makes sure a listing is loaded (for links and QR codes opened from anywhere). */
@@ -491,6 +493,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [userId, loadSocial],
   );
+
+  const searchPeople = useCallback<Store['searchPeople']>(async (text) => {
+    if (!isLive) throw new Error('Finding people works once the app is connected to its database.');
+    return remote.searchPeople(text);
+  }, []);
 
   const removeFriend = useCallback(
     async (id: string) => {
@@ -863,6 +870,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     sentRequests: social.sent,
     answerRequest,
     sendRequest,
+    searchPeople,
     removeFriend,
     ensureEvent,
     openPrivate,
