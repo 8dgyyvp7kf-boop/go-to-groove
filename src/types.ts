@@ -41,7 +41,8 @@ export type Category =
   | 'museum_free_day'
   | 'library'
   | 'art_talk'
-  | 'art_class';
+  | 'art_class'
+  | 'book_signing';
 
 export type Plan = 'going' | 'interested';
 export type Reminder = 'off' | '1d' | '3h' | '1h';

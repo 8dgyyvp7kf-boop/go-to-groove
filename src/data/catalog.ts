@@ -50,6 +50,7 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'literature', plural: 'Literature', single: 'Literature', color: '#6B4A2B', bg: '#F3EADF' },
   { id: 'library', plural: 'Library events', single: 'Library event', color: '#4D5B2A', bg: '#ECF0DE' },
   { id: 'poetry', plural: 'Poetry readings', single: 'Poetry reading', color: '#5E3A6E', bg: '#F1E6F5' },
+  { id: 'book_signing', plural: 'Book signings', single: 'Book signing', color: '#7A4A1E', bg: '#F6EADC' },
   { id: 'automotive', plural: 'Automotive', single: 'Automotive', color: '#9C2A1E', bg: '#FAE3E0' },
   { id: 'workout', plural: 'Fitness classes', single: 'Fitness class', color: '#1558B0', bg: '#E1ECFA' },
   { id: 'yoga', plural: 'Yoga', single: 'Yoga', color: '#2D6A4F', bg: '#E2F2EA' },
@@ -82,4 +83,4 @@ export const categoryInfo = (id: Category): CategoryInfo => CATEGORIES.find((c) 
 export const DISCOVER_CHIPS: Category[] = ['concert', 'workout', 'art', 'community'];
 
 /** Event types shown under "Art" when tagging an event; the rest are under "Event type". */
-export const ART_CATEGORIES: Category[] = ['art', 'art_event', 'art_talk', 'art_class', 'art_walk', 'museum_free_day', 'fashion', 'theater', 'dance', 'literature', 'poetry'];
+export const ART_CATEGORIES: Category[] = ['art', 'art_event', 'art_talk', 'art_class', 'art_walk', 'museum_free_day', 'fashion', 'theater', 'dance', 'literature', 'poetry', 'book_signing'];

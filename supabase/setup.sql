@@ -1,4 +1,4 @@
--- Go to Groove: complete database setup. Paste all of this into Supabase → SQL Editor → New query, then click Run. Run it once.
+-- Go to Groove: complete database setup. Paste all of this into Supabase → SQL Editor → New query, then click Run. Run it once, on a new project only.
 -- Generated from supabase/migrations/ (in order).
 
 -- ===== supabase/migrations/20261219000000_init.sql =====
@@ -581,13 +581,16 @@ alter table public.events add constraint events_extra_types_known check (extra_t
   'art_walk', 'museum_free_day', 'library'
 ]::text[]);
 
--- 20261228000000_tag_limits
+-- ===== supabase/migrations/20261228000000_tag_limits.sql =====
+-- Organizers tag each event with up to 5 types (music, art and event types together)
+-- and up to 3 venue types, instead of 3 tags in all.
 alter table public.events drop constraint if exists events_genres_check;
 alter table public.events drop constraint if exists events_at_most_3_tags;
 alter table public.events add constraint events_at_most_5_types check (cardinality(genres) + cardinality(extra_types) <= 5);
 alter table public.events add constraint events_at_most_3_venue_tags check (cardinality(venue_tags) <= 3);
 
--- 20261229000000_art_talk_and_class
+-- ===== supabase/migrations/20261229000000_art_talk_and_class.sql =====
+-- Art talks (artist and curator talks, panels) and art classes (painting, drawing, ceramics and the like).
 alter table public.events drop constraint if exists events_category_check;
 alter table public.events add constraint events_category_check check (category in (
   'concert', 'workout', 'art', 'community', 'comedy', 'theater', 'food', 'talk',
@@ -607,7 +610,10 @@ alter table public.events add constraint events_extra_types_known check (extra_t
   'art_walk', 'museum_free_day', 'library', 'art_talk', 'art_class'
 ]::text[]);
 
--- 20261230000000_event_invites
+-- ===== supabase/migrations/20261230000000_event_invites.sql =====
+-- Invites: a person invites their friends on Go to Groove to one date of an event.
+-- Only friends can be invited, never someone either side has blocked. The person invited
+-- sees it in their Friends tab; either side can delete it.
 create table public.invites (
   id uuid primary key default gen_random_uuid(),
   sender uuid not null default auth.uid() references public.profiles (id) on delete cascade,
@@ -641,7 +647,10 @@ revoke update on public.invites from authenticated;
 grant select, insert, delete on public.invites to authenticated;
 grant update (seen) on public.invites to authenticated;
 
--- 20261231000000_claim_requests
+-- ===== supabase/migrations/20261231000000_claim_requests.sql =====
+-- Claim requests: a venue, artist or promoter asks to take over listings we added for them.
+-- Anyone signed in can ask, once per organizer, while the organizer has no owner yet. The Go to Groove team
+-- checks the request and, if it's genuine, sends the private claim link (organizer_claims) to the email given.
 create table public.claim_requests (
   id uuid primary key default gen_random_uuid(),
   organizer_id uuid not null references public.organizers (id) on delete cascade,
@@ -767,7 +776,11 @@ grant execute on function public.claim_by_email(uuid) to authenticated;
 grant execute on function public.review_claim_request(uuid, boolean) to authenticated;
 grant execute on function public.is_admin() to authenticated;
 
--- 20270101000000_claim_contact_email
+-- ===== supabase/migrations/20270101000000_claim_contact_email.sql =====
+-- Claiming with nobody to approve it. Besides an email at the organizer's own website domain, the email
+-- address the organizer lists publicly (on its website's contact page) also counts: signing in with it means
+-- the person got the sign-in code sent to that inbox. The address is kept with the private claim codes and
+-- only shown masked ("bo•••@theroxy.com").
 alter table public.organizer_claims add column contact_email text check (contact_email like '%@%');
 
 create or replace function public.claim_by_email(p_org uuid) returns boolean
@@ -820,7 +833,10 @@ grant execute on function public.claim_by_email(uuid) to authenticated;
 revoke execute on function public.claim_hint(uuid) from public;
 grant execute on function public.claim_hint(uuid) to anon, authenticated;
 
--- 20270102000000_open_claims
+-- ===== supabase/migrations/20270102000000_open_claims.sql =====
+-- Anyone signed in can take over an organizer's listings that nobody has claimed yet, instantly and with
+-- nobody to approve it. Signing in with an email at the organizer's own website domain (or its public email)
+-- also earns the Verified badge; any other claim works the same, just without the badge.
 create function public.claim_listing(p_org uuid) returns text
 language plpgsql security definer set search_path = public as $$
 begin
@@ -837,3 +853,24 @@ end $$;
 
 revoke execute on function public.claim_listing(uuid) from public, anon;
 grant execute on function public.claim_listing(uuid) to authenticated;
+
+-- ===== supabase/migrations/20270103000000_book_signing.sql =====
+-- Book signings: authors meeting readers and signing books.
+alter table public.events drop constraint if exists events_category_check;
+alter table public.events add constraint events_category_check check (category in (
+  'concert', 'workout', 'art', 'community', 'comedy', 'theater', 'food', 'talk',
+  'art_event', 'fashion', 'sports', 'farmers_market', 'literature', 'automotive', 'dance',
+  'dance_class', 'cooking_class', 'singles', 'yoga', 'pilates', 'group_run',
+  'mental_wellness', 'wellness', 'sound_bath', 'poetry', 'karaoke', 'happy_hour',
+  'trivia', 'open_mic', 'game_night', 'drag', 'flea_market', 'movie',
+  'art_walk', 'museum_free_day', 'library', 'art_talk', 'art_class', 'book_signing'
+));
+alter table public.events drop constraint if exists events_extra_types_known;
+alter table public.events add constraint events_extra_types_known check (extra_types <@ array[
+  'concert', 'workout', 'art', 'community', 'comedy', 'theater', 'food', 'talk',
+  'art_event', 'fashion', 'sports', 'farmers_market', 'literature', 'automotive', 'dance',
+  'dance_class', 'cooking_class', 'singles', 'yoga', 'pilates', 'group_run',
+  'mental_wellness', 'wellness', 'sound_bath', 'poetry', 'karaoke', 'happy_hour',
+  'trivia', 'open_mic', 'game_night', 'drag', 'flea_market', 'movie',
+  'art_walk', 'museum_free_day', 'library', 'art_talk', 'art_class', 'book_signing'
+]::text[]);
