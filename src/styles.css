@@ -192,3 +192,4 @@ input.distance-slider::-moz-range-thumb { width: 26px; height: 26px; border-radi
 .event-card .event-thumb { width: 76px; height: 76px; flex: none; border-radius: 12px; align-self: flex-start; }
 .claim-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 18px; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
 .claim-card-title { font-family: var(--display); font-size: 20px; font-weight: 700; color: var(--accent); }
+.post-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: var(--card); border: 2px solid var(--accent); }

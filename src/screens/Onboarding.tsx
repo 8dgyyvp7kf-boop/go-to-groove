@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../state/store';
 import { CATEGORIES, GENRES } from '../data/catalog';
 import { Check } from '../components/Icons';
+import PostEventCard from '../components/PostEventCard';
 
 export default function Onboarding() {
   const { state, update } = useStore();
@@ -27,6 +28,7 @@ export default function Onboarding() {
             Skip
           </Link>
         </div>
+        <PostEventCard />
         <div className="stack" style={{ gap: 6 }}>
           <h1>What moves you?</h1>
           <p className="muted" style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>

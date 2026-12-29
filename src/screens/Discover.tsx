@@ -6,6 +6,7 @@ import { addDays, monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday 
 import { Chip, Empty, EventCard, Screen } from '../components/ui';
 import { MapIcon, Person, Pin, Plus, Sliders } from '../components/Icons';
 import LocationPicker from '../components/LocationPicker';
+import PostEventCard from '../components/PostEventCard';
 import SearchBar from '../components/SearchBar';
 
 export default function Discover() {
@@ -32,6 +33,7 @@ export default function Discover() {
     return (
       <Screen>
         <h1>Discover</h1>
+        <PostEventCard />
         <LocationPicker />
       </Screen>
     );

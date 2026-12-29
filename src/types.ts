@@ -44,7 +44,8 @@ export type Category =
   | 'art_class'
   | 'book_signing'
   | 'studio_visit'
-  | 'art_instruction';
+  | 'art_instruction'
+  | 'seminar';
 
 export type Plan = 'going' | 'interested';
 export type Reminder = 'off' | '1d' | '3h' | '1h';

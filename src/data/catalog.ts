@@ -77,6 +77,7 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'food', plural: 'Food & drink', single: 'Food & drink', color: '#4F5B0F', bg: '#EEF1D6' },
   { id: 'cooking_class', plural: 'Cooking classes', single: 'Cooking class', color: '#9A4A0C', bg: '#FBEBDC' },
   { id: 'talk', plural: 'Talks & workshops', single: 'Talk & workshop', color: '#3D4A5C', bg: '#E5E9EF' },
+  { id: 'seminar', plural: 'Seminars', single: 'Seminar', color: '#2F4B6E', bg: '#E2E9F3' },
 ];
 
 export const categoryInfo = (id: Category): CategoryInfo => CATEGORIES.find((c) => c.id === id)!;
