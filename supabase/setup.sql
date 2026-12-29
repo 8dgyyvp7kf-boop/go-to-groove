@@ -1173,3 +1173,24 @@ begin
 end $$;
 revoke execute on function public.load_listings(text, jsonb) from public;
 grant execute on function public.load_listings(text, jsonb) to anon;
+
+-- ===== supabase/migrations/20270107000000_studio_visit_art_instruction.sql =====
+-- Studio visits (artists opening their studios) and art instruction (lessons and demos by artists).
+alter table public.events drop constraint if exists events_category_check;
+alter table public.events add constraint events_category_check check (category in (
+  'concert', 'workout', 'art', 'community', 'comedy', 'theater', 'food', 'talk',
+  'art_event', 'fashion', 'sports', 'farmers_market', 'literature', 'automotive', 'dance',
+  'dance_class', 'cooking_class', 'singles', 'yoga', 'pilates', 'group_run',
+  'mental_wellness', 'wellness', 'sound_bath', 'poetry', 'karaoke', 'happy_hour',
+  'trivia', 'open_mic', 'game_night', 'drag', 'flea_market', 'movie',
+  'art_walk', 'museum_free_day', 'library', 'art_talk', 'art_class', 'book_signing', 'studio_visit', 'art_instruction'
+));
+alter table public.events drop constraint if exists events_extra_types_known;
+alter table public.events add constraint events_extra_types_known check (extra_types <@ array[
+  'concert', 'workout', 'art', 'community', 'comedy', 'theater', 'food', 'talk',
+  'art_event', 'fashion', 'sports', 'farmers_market', 'literature', 'automotive', 'dance',
+  'dance_class', 'cooking_class', 'singles', 'yoga', 'pilates', 'group_run',
+  'mental_wellness', 'wellness', 'sound_bath', 'poetry', 'karaoke', 'happy_hour',
+  'trivia', 'open_mic', 'game_night', 'drag', 'flea_market', 'movie',
+  'art_walk', 'museum_free_day', 'library', 'art_talk', 'art_class', 'book_signing', 'studio_visit', 'art_instruction'
+]::text[]);

@@ -8,6 +8,7 @@ import { addDays, timeOfDay, today, type TimeOfDay } from '../lib/dates';
 import { datesBetween } from '../lib/recurrence';
 import { relativeMiles } from '../lib/geo';
 import { isLive } from '../lib/config';
+import { expandCategories } from '../data/catalog';
 import { blobToDataUrl, imageProblem, shrinkImage } from '../lib/image';
 import { supabase } from '../lib/supabase';
 import * as remote from '../data/remote';
@@ -926,13 +927,14 @@ export function search(store: Store): Occurrence[] {
   const q = f.query.trim().toLowerCase();
   const days = q ? [t, addDays(t, LOAD_DAYS - 1)] : f.days.length ? [...f.days].sort() : [t, addDays(t, 6)];
   const daySet = new Set(f.days);
+  const wanted = expandCategories(f.categories);
   const results = store
     .occurrencesBetween(days[0], days[days.length - 1])
     // Private events never appear in search or on the map: only through their link.
     .filter((o) => o.series.visibility !== 'private')
     .filter((o) => q || !f.days.length || daySet.has(o.date))
     .filter((o) => o.miles <= (q ? LOAD_MILES : f.maxMiles))
-    .filter((o) => !f.categories.length || [o.series.category, ...(o.series.extraTypes ?? [])].some((c) => f.categories.includes(c)))
+    .filter((o) => !wanted.length || [o.series.category, ...(o.series.extraTypes ?? [])].some((c) => wanted.includes(c)))
     // Events without music genres only drop out of a genre filter when they're concerts.
     .filter((o) => !f.genres.length || (o.series.category !== 'concert' && !o.series.genres.length) || o.series.genres.some((g) => f.genres.includes(g)))
     .filter((o) => !f.venueTypes.length || [o.venue.type, ...(o.series.venueTags ?? [])].some((v) => f.venueTypes.includes(v)))

@@ -42,7 +42,9 @@ export type Category =
   | 'library'
   | 'art_talk'
   | 'art_class'
-  | 'book_signing';
+  | 'book_signing'
+  | 'studio_visit'
+  | 'art_instruction';
 
 export type Plan = 'going' | 'interested';
 export type Reminder = 'off' | '1d' | '3h' | '1h';

@@ -44,6 +44,8 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'flea_market', plural: 'Flea markets', single: 'Flea market', color: '#6B5A2E', bg: '#F1EBDB' },
   { id: 'art_event', plural: 'Art events', single: 'Art event', color: '#5B3FB8', bg: '#E9E5FA' },
   { id: 'art_walk', plural: 'Art walks', single: 'Art walk', color: '#6D3FA0', bg: '#EEE4F8' },
+  { id: 'studio_visit', plural: 'Studio visits', single: 'Studio visit', color: '#5A3E9C', bg: '#ECE6F7' },
+  { id: 'art_instruction', plural: 'Art instruction', single: 'Art instruction', color: '#6E3F87', bg: '#F0E5F5' },
   { id: 'art_talk', plural: 'Art talks', single: 'Art talk', color: '#4E3A8C', bg: '#E7E2F6' },
   { id: 'art_class', plural: 'Art classes', single: 'Art class', color: '#7A3E8E', bg: '#F2E4F6' },
   { id: 'museum_free_day', plural: 'Museum free days', single: 'Museum free day', color: '#2F5E6E', bg: '#E0EEF1' },
@@ -82,5 +84,13 @@ export const categoryInfo = (id: Category): CategoryInfo => CATEGORIES.find((c) 
 /** The four quick chips on Discover, after "All". */
 export const DISCOVER_CHIPS: Category[] = ['concert', 'workout', 'art', 'community'];
 
+/** Searching for one of these types also finds the types listed with it: "Art events" includes art walks, studio visits and art instruction. */
+export const CATEGORY_INCLUDES: Partial<Record<Category, Category[]>> = {
+  art_event: ['art_walk', 'studio_visit', 'art_instruction'],
+};
+
+/** The chosen types plus the types each one includes. */
+export const expandCategories = (chosen: Category[]): Category[] => [...new Set(chosen.flatMap((c) => [c, ...(CATEGORY_INCLUDES[c] ?? [])]))];
+
 /** Event types shown under "Art" when tagging an event; the rest are under "Event type". */
-export const ART_CATEGORIES: Category[] = ['art', 'art_event', 'art_talk', 'art_class', 'art_walk', 'museum_free_day', 'fashion', 'theater', 'dance', 'literature', 'poetry', 'book_signing'];
+export const ART_CATEGORIES: Category[] = ['art', 'art_event', 'art_talk', 'art_class', 'art_instruction', 'art_walk', 'studio_visit', 'museum_free_day', 'fashion', 'theater', 'dance', 'literature', 'poetry', 'book_signing'];
