@@ -1,4 +1,4 @@
-import { useGoBack } from '../components/ui';
+import { BottomNav, useGoBack } from '../components/ui';
 // DRAFTS. Have a lawyer review both before launch; laws differ by country and state.
 // Placeholders in [BRACKETS] come from VITE_COMPANY_NAME and VITE_CONTACT_EMAIL, or need filling in.
 import type { ReactNode } from 'react';
@@ -19,6 +19,7 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
         <p className="small">Last updated {UPDATED}</p>
         {children}
       </main>
+      <BottomNav />
     </div>
   );
 }

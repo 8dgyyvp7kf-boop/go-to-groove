@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { search, useStore, type Filters as F } from '../state/store';
 import { CATEGORIES, GENRES, VENUE_TYPES } from '../data/catalog';
 import { addDays, formatShort, nextDays, today, weekday, type TimeOfDay } from '../lib/dates';
-import { Chip, MultiChips, useGoBack } from '../components/ui';
+import { BottomNav, Chip, MultiChips, useGoBack } from '../components/ui';
 import { Close } from '../components/Icons';
 import FromPicker from '../components/FromPicker';
 import type { Category } from '../types';
@@ -139,6 +139,7 @@ export default function Filters() {
           Show {count} {count === 1 ? 'event' : 'events'}
         </button>
       </div>
+      <BottomNav />
     </div>
   );
 }

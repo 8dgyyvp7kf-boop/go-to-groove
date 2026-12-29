@@ -125,7 +125,7 @@ export default function ClaimEvent() {
   }
 
   return (
-    <Screen nav={false}>
+    <Screen>
       <button type="button" className="icon-btn" aria-label="Back" onClick={() => (from ? navigate(`/event/${from}`) : goBack())}>
         <Back />
       </button>

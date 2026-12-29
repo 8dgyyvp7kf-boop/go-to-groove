@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { useGoBack } from '../components/ui';
+import { BottomNav, useGoBack } from '../components/ui';
 import { useStore } from '../state/store';
 import { Back } from '../components/Icons';
 
@@ -78,6 +78,7 @@ export default function SignIn() {
           By continuing you agree to the <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.
         </p>
       </main>
+      <BottomNav />
     </div>
   );
 }

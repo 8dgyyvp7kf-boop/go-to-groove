@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { useGoBack } from '../components/ui';
+import { BottomNav, useGoBack } from '../components/ui';
 import { useStore } from '../state/store';
 import { Back } from '../components/Icons';
 
@@ -124,6 +124,7 @@ export default function OrgSignup() {
         </button>
         <span className="small" style={{ textAlign: 'center' }}>Free to list. By continuing you agree to the <Link to="/terms">Terms</Link>.</span>
       </div>
+      <BottomNav />
     </div>
   );
 }

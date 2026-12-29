@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { parseKey, useStore } from '../state/store';
 import { formatShort, formatTime, today } from '../lib/dates';
-import { Avatar, Empty, useGoBack } from '../components/ui';
+import { BottomNav, Avatar, Empty, useGoBack } from '../components/ui';
 import { Back, Bookmark } from '../components/Icons';
 import type { Occurrence, Plan } from '../types';
 
@@ -21,6 +21,7 @@ export default function FriendList() {
         <main className="scroll">
           <Empty>This person isn't on your friends list.</Empty>
         </main>
+        <BottomNav />
       </div>
     );
   }
@@ -117,6 +118,7 @@ export default function FriendList() {
           </div>
         )}
       </main>
+      <BottomNav />
     </div>
   );
 }

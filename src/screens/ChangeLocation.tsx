@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { useGoBack } from '../components/ui';
+import { BottomNav, useGoBack } from '../components/ui';
 import { useStore } from '../state/store';
 import LocationPicker from '../components/LocationPicker';
 import { Back, Pin } from '../components/Icons';
@@ -43,6 +43,7 @@ export default function ChangeLocation() {
           <LocationPicker onDone={() => navigate('/')} />
         )}
       </main>
+      <BottomNav />
     </div>
   );
 }

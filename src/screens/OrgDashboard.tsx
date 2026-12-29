@@ -5,7 +5,7 @@ import { categoryInfo } from '../data/catalog';
 import { addDays, formatShort, formatTime, today } from '../lib/dates';
 import { datesBetween, describeRecurrence } from '../lib/recurrence';
 import { CSV_TEMPLATE, parseCsv, rowsToEvents } from '../lib/csv';
-import { Segmented } from '../components/ui';
+import { BottomNav, Segmented } from '../components/ui';
 import PicturePicker from '../components/PicturePicker';
 import { initialsOf } from '../data/remote';
 import { Chevron, Plus, Qr, Repeat, Share, Verified } from '../components/Icons';
@@ -225,6 +225,7 @@ export default function OrgDashboard() {
           );
         })}
       </main>
+      <BottomNav />
     </div>
   );
 }
