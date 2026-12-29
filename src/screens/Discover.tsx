@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import Logo from '../components/Logo';
 import { LOAD_MILES, search, useStore } from '../state/store';
 import { CATEGORIES, DISCOVER_CHIPS, categoryInfo } from '../data/catalog';
-import { monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday } from '../lib/dates';
+import { addDays, monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday } from '../lib/dates';
 import { Chip, Empty, EventCard, Screen } from '../components/ui';
 import { MapIcon, Person, Pin, Plus, Sliders } from '../components/Icons';
 import LocationPicker from '../components/LocationPicker';
@@ -17,7 +17,10 @@ export default function Discover() {
   const results = search(store);
   // Typing a name searches every upcoming date, not just the days picked below.
   const searching = f.query.trim() !== '';
-  const week = nextDays(today(), 7);
+  // The day row starts at the first day picked (when that's later than today), so picked days are always in view.
+  const firstPicked = [...f.days].sort()[0];
+  const weekStart = firstPicked && firstPicked > today() ? firstPicked : today();
+  const week = nextDays(weekStart, 7);
   const extraFilters = f.genres.length + f.venueTypes.length + f.times.length + (f.categories.length > 1 ? 1 : 0);
 
   const setFilters = (patch: Partial<typeof f>) => update((s) => ({ ...s, filters: { ...s.filters, ...patch } }));
@@ -75,7 +78,13 @@ export default function Discover() {
       <div className="stack" style={{ gap: 8 }}>
         <div className="between">
           <span className="label">{monthYear(week[0])}</span>
-          <span className="small">{searching ? 'Searching all dates' : 'Tap days to add or remove'}</span>
+          {!searching && weekStart !== today() ? (
+            <button type="button" className="link-btn" style={{ fontSize: 13 }} onClick={() => setFilters({ days: [today(), addDays(today(), 1)] })}>
+              Back to this week
+            </button>
+          ) : (
+            <span className="small">{searching ? 'Searching all dates' : 'Tap days to add or remove'}</span>
+          )}
         </div>
         <div className="days" style={searching ? { opacity: 0.45 } : undefined}>
           {week.map((d) => {
