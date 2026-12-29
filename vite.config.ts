@@ -12,7 +12,7 @@ export default defineConfig({
     // Makes the website installable ("Add to Home Screen") and lets it open without a connection.
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Go to Groove',
         short_name: 'Go to Groove',
