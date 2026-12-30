@@ -6,7 +6,7 @@ import { addDays, monthYear, nextDays, parseDate, today, WEEKDAY_SHORT, weekday 
 import { Chip, Empty, EventCard, Screen } from '../components/ui';
 import { MapIcon, Person, Pin, Plus, Sliders } from '../components/Icons';
 import LocationPicker from '../components/LocationPicker';
-import PostEventCard from '../components/PostEventCard';
+import PostEventCard, { usePostEventPath } from '../components/PostEventCard';
 import SearchBar from '../components/SearchBar';
 
 export default function Discover() {
@@ -14,7 +14,8 @@ export default function Discover() {
   const { state, update } = store;
   const f = state.filters;
   /** Organizers go straight to a new listing; everyone else signs up as an organizer first. */
-  const postEventPath = state.organizerSignedUp ? '/org/new' : '/org/signup';
+  // Organizers go straight to the New event form; everyone else signs up first.
+  const postEventPath = usePostEventPath();
   const results = search(store);
   // Typing a name searches every upcoming date, not just the days picked below.
   const searching = f.query.trim() !== '';
@@ -171,8 +172,8 @@ export default function Discover() {
       {f.categories.length > 1 && (
         <p className="small">Showing {f.categories.map((c) => CATEGORIES.find((x) => x.id === c)!.plural).join(', ')}.</p>
       )}
-      <Link to={postEventPath} className="btn quiet" style={{ textDecoration: 'none', borderStyle: 'dashed' }}>
-        Host events? Post an event for free
+      <Link to={postEventPath} className="btn primary big" style={{ textDecoration: 'none', gap: 8 }}>
+        <Plus size={20} /> Host events? Post an event for free
       </Link>
     </Screen>
   );
