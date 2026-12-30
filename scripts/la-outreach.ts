@@ -45,8 +45,8 @@ const sql: string[] = [
 const org = (oId: string) => `(select id from public.organizers where name = ${q(LA_ORGANIZERS.find((o) => o.id === oId)!.name)} order by created_at limit 1)`;
 for (const o of LA_ORGANIZERS) {
   sql.push(`insert into public.organizers (id, owner, name, role, website, contact_url) select ${q(orgId.get(o.id))}, null, ${q(o.name)}, ${q(o.role)}, ${q(o.website)}, ${q(o.contactUrl)} where not exists (select 1 from public.organizers where name = ${q(o.name)});`);
-  // A fresh claim code for every organizer that hasn't claimed yet, so the links in outreach.csv always work.
-  sql.push(`insert into public.organizer_claims (organizer_id, code, contact_email) select ${org(o.id)}, ${q(code.get(o.id))}, ${o.contactEmail ? q(o.contactEmail) : 'null'} on conflict (organizer_id) do update set code = excluded.code, contact_email = coalesce(excluded.contact_email, public.organizer_claims.contact_email) where public.organizer_claims.claimed_at is null;`);
+  // A claim code for every organizer that hasn't claimed yet. An existing code is kept, so links already emailed keep working.
+  sql.push(`insert into public.organizer_claims (organizer_id, code, contact_email) select ${org(o.id)}, ${q(code.get(o.id))}, ${o.contactEmail ? q(o.contactEmail) : 'null'} on conflict (organizer_id) do update set contact_email = coalesce(excluded.contact_email, public.organizer_claims.contact_email) where public.organizer_claims.claimed_at is null;`);
 }
 for (const v of LA_VENUES) {
   sql.push(`insert into public.venues (organizer_id, name, type, address, lat, lng, source, external_id) select ${org(venueOrg(v.id))}, ${q(v.name)}, ${q(v.type)}, ${q(v.address)}, ${v.lat}, ${v.lng}, 'web', ${q(v.id)} where not exists (select 1 from public.venues where source = 'web' and external_id = ${q(v.id)});`);

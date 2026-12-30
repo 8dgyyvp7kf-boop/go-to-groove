@@ -1216,3 +1216,6 @@ alter table public.events add constraint events_extra_types_known check (extra_t
   'art_walk', 'museum_free_day', 'library', 'art_talk', 'art_class', 'book_signing', 'studio_visit', 'art_instruction'
   , 'seminar'
 ]::text[]);
+
+-- 20270109000000_claim_invites
+alter table public.organizer_claims add column if not exists invited_at timestamptz;
