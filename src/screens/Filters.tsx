@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { search, useStore, type Filters as F } from '../state/store';
-import { CATEGORIES, GENRES, VENUE_TYPES } from '../data/catalog';
+import { CATEGORIES, FITNESS_CATEGORIES, GENRES, VENUE_TYPES } from '../data/catalog';
 import { addDays, formatShort, nextDays, today, weekday, type TimeOfDay } from '../lib/dates';
 import { BottomNav, Chip, MultiChips, useGoBack } from '../components/ui';
 import { Close } from '../components/Icons';
@@ -114,14 +114,23 @@ export default function Filters() {
           )}
         </section>
         <section className="stack" style={{ gap: 12 }}>
+          <h2>Fitness &amp; wellness</h2>
+          <MultiChips<Category>
+            options={FITNESS_CATEGORIES}
+            value={f.categories.filter((c) => FITNESS_CATEGORIES.includes(c))}
+            onChange={(v) => set({ categories: [...f.categories.filter((c) => !FITNESS_CATEGORIES.includes(c)), ...v] })}
+            labels={(id) => CATEGORIES.find((c) => c.id === id)!.plural}
+          />
+        </section>
+        <section className="stack" style={{ gap: 12 }}>
           <h2>Event types</h2>
           <div className="chips">
             <Chip on={!!f.freeOnly} onClick={() => set({ freeOnly: !f.freeOnly })}>Free!</Chip>
           </div>
           <MultiChips<Category>
-            options={CATEGORIES.map((c) => c.id)}
-            value={f.categories}
-            onChange={(v) => set({ categories: v })}
+            options={CATEGORIES.map((c) => c.id).filter((c) => !FITNESS_CATEGORIES.includes(c))}
+            value={f.categories.filter((c) => !FITNESS_CATEGORIES.includes(c))}
+            onChange={(v) => set({ categories: [...f.categories.filter((c) => FITNESS_CATEGORIES.includes(c)), ...v] })}
             labels={(id) => CATEGORIES.find((c) => c.id === id)!.plural}
           />
         </section>

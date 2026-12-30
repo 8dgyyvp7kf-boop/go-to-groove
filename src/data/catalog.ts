@@ -20,7 +20,7 @@ export const MAX_ORGANIZER_GENRES = MAX_TYPE_TAGS;
 
 export const VENUE_TYPES = [
   'Concert hall', 'Dance club', 'Bar & lounge', 'Gallery', 'Museum', 'Theater', 'Outdoor & park',
-  'Fitness studio', 'Community center', 'Café', 'Arena & stadium', 'Library',
+  'Fitness studio', 'Gym', 'Spa', 'Sauna', 'Community center', 'Café', 'Arena & stadium', 'Library',
   'Rooftop bar', 'Pool bar', 'Hiking trail', 'Public beach', 'Parking lot', 'Retail store', 'Private residence',
 ];
 
@@ -99,5 +99,8 @@ export const CATEGORY_INCLUDES: Partial<Record<Category, Category[]>> = {
 /** The chosen types plus the types each one includes. */
 export const expandCategories = (chosen: Category[]): Category[] => [...new Set(chosen.flatMap((c) => [c, ...(CATEGORY_INCLUDES[c] ?? [])]))];
 
-/** Event types shown under "Art" when tagging an event; the rest are under "Event type". */
+/** Event types shown together under "Fitness & wellness", right after music. */
+export const FITNESS_CATEGORIES: Category[] = ['workout', 'yoga', 'hot_yoga', 'pilates', 'spin', 'barre', 'boxing', 'group_run', 'dance_class', 'wellness', 'mental_wellness', 'sound_bath'];
+
+/** Event types shown under "Art" when tagging an event; the rest (not art, not fitness) are under "Event type". */
 export const ART_CATEGORIES: Category[] = ['art', 'art_event', 'art_talk', 'art_class', 'art_instruction', 'art_walk', 'studio_visit', 'museum_free_day', 'fashion', 'theater', 'dance', 'literature', 'poetry', 'book_signing'];

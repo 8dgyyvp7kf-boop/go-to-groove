@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useStore } from '../state/store';
-import { ART_CATEGORIES, CATEGORIES, GENRES, MAX_TYPE_TAGS, MAX_VENUE_TAGS, VENUE_TYPES, categoryInfo } from '../data/catalog';
+import { ART_CATEGORIES, CATEGORIES, FITNESS_CATEGORIES, GENRES, MAX_TYPE_TAGS, MAX_VENUE_TAGS, VENUE_TYPES, categoryInfo } from '../data/catalog';
 import VenueForm from '../components/VenueForm';
 import ImagePicker from '../components/ImagePicker';
 import { addDays, formatMonthDay, today, weekday, WEEKDAY_LONG } from '../lib/dates';
@@ -223,8 +223,9 @@ export default function OrgCreateEvent() {
             {(
               [
                 ['Music', GENRES.map((g) => [g, g] as const), genres, setGenres],
+                ['Fitness & wellness', FITNESS_CATEGORIES.map((c) => [c, categoryInfo(c).single] as const), types, setTypes],
                 ['Art', ART_CATEGORIES.map((c) => [c, categoryInfo(c).single] as const), types, setTypes],
-                ['Event type', CATEGORIES.filter((c) => !ART_CATEGORIES.includes(c.id)).map((c) => [c.id, c.single] as const), types, setTypes],
+                ['Event type', CATEGORIES.filter((c) => !ART_CATEGORIES.includes(c.id) && !FITNESS_CATEGORIES.includes(c.id)).map((c) => [c.id, c.single] as const), types, setTypes],
               ] as [string, (readonly [string, string])[], string[], (v: string[]) => void][]
             ).map(([group, options, list, set]) => (
               <div key={group} className="stack" style={{ gap: 6 }}>
