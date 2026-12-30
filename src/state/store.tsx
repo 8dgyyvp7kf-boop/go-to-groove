@@ -187,6 +187,10 @@ export interface Store {
 
   sendCode: (email: string) => Promise<void>;
   verifyCode: (email: string, code: string) => Promise<void>;
+  /** Signs in with an email and the password the person set. */
+  signInWithPassword: (email: string, password: string) => Promise<void>;
+  /** Sets or changes the signed-in person's password (at least 8 characters). */
+  setPassword: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   saveProfile: (p: Parameters<typeof remote.saveProfile>[1]) => Promise<void>;
@@ -812,6 +816,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (e) throw new Error(e.message.includes('expired') || e.message.includes('invalid') ? 'That code is wrong or has expired.' : e.message);
   }, []);
 
+  const signInWithPassword = useCallback(async (email: string, password: string) => {
+    if (!supabase) throw new Error('Sign-in needs the database to be connected.');
+    const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (e) throw new Error(/invalid login|credentials/i.test(e.message) ? "That email and password don't match. No password yet? Sign in with a code." : e.message);
+  }, []);
+
+  const setPassword = useCallback(async (password: string) => {
+    if (!supabase) throw new Error('Passwords need the database to be connected.');
+    if (password.length < 8) throw new Error('Use at least 8 characters.');
+    const { error: e } = await supabase.auth.updateUser({ password });
+    if (e) throw new Error(/same/i.test(e.message) ? "That's already your password." : /weak|short/i.test(e.message) ? 'Pick a longer or harder-to-guess password.' : e.message);
+  }, []);
+
   const clearPersonal = useCallback(() => {
     setState((s) => ({ ...initialState(), location: s.location, onboarded: s.onboarded }));
     setRemoteEvents(new Map());
@@ -901,6 +918,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveEvents,
     sendCode,
     verifyCode,
+    signInWithPassword,
+    setPassword,
     signOut,
     deleteAccount,
     saveProfile,

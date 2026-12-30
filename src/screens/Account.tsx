@@ -5,6 +5,7 @@ import { config } from '../lib/config';
 import { Screen, Segmented } from '../components/ui';
 import { Chevron } from '../components/Icons';
 import PicturePicker from '../components/PicturePicker';
+import PasswordForm from '../components/PasswordForm';
 import { initialsOf } from '../data/remote';
 
 function Row({ to, label, sub }: { to: string; label: string; sub?: string }) {
@@ -118,6 +119,8 @@ export default function Account() {
           {note && <span className="small" role="status">{note}</span>}
         </section>
       )}
+
+      {account && <PasswordForm />}
 
       <section className="stack" style={{ gap: 8 }}>
         <h2 className="overline">Privacy</h2>

@@ -4,7 +4,7 @@ import { BottomNav, useGoBack } from '../components/ui';
 import { useStore } from '../state/store';
 import { Back } from '../components/Icons';
 
-/** Sign in or sign up with an email code. No passwords to remember or leak. */
+/** Sign in or sign up with an email code, or sign in with a password the person set in Account. */
 export default function SignIn() {
   const store = useStore();
   const navigate = useNavigate();
@@ -14,6 +14,8 @@ export default function SignIn() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
+  const [method, setMethod] = useState<'code' | 'password'>('code');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -42,10 +44,39 @@ export default function SignIn() {
         <div className="stack" style={{ gap: 6 }}>
           <h1>{sent ? 'Check your email' : 'Sign in'}</h1>
           <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>
-            {sent ? `We sent a 6-digit code to ${email}. It works for 1 hour.` : "New here? This creates your account. We'll email you a code; there's no password."}
+            {sent
+              ? `We sent a 6-digit code to ${email}. It works for 1 hour.`
+              : method === 'code'
+                ? "New here? This creates your account. We'll email you a 6-digit code."
+                : 'Use the password you set in your account.'}
           </p>
         </div>
-        {!sent ? (
+        {!sent && (
+          <div className="segmented" role="radiogroup" aria-label="How to sign in">
+            {([['code', 'Email me a code'], ['password', 'Password']] as const).map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={method === id} className={method === id ? 'on' : ''} onClick={() => { setMethod(id); setError(''); }}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {!sent && method === 'password' ? (
+          <form className="stack" onSubmit={(e) => run(e, async () => { await store.signInWithPassword(email, password); navigate(next, { replace: true }); })}>
+            <label className="lbl">
+              Email
+              <input className="field" type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <label className="lbl">
+              Password
+              <input className="field" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </label>
+            <button type="submit" className="btn primary big" disabled={busy || !email.includes('@') || password.length < 8}>{busy ? 'Signing in…' : 'Sign in'}</button>
+            <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => { setMethod('code'); setError(''); }}>
+              Forgot it, or no password yet? Sign in with a code
+            </button>
+            <span className="small">After signing in with a code, you can set a new password in Account.</span>
+          </form>
+        ) : !sent ? (
           <form className="stack" onSubmit={(e) => run(e, async () => { await store.sendCode(email); setSent(true); })}>
             <label className="lbl">
               Email
