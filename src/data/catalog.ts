@@ -58,6 +58,9 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'yoga', plural: 'Yoga', single: 'Yoga', color: '#2D6A4F', bg: '#E2F2EA' },
   { id: 'pilates', plural: 'Pilates', single: 'Pilates', color: '#7A4B12', bg: '#F8EBDA' },
   { id: 'spin', plural: 'Spin classes', single: 'Spin class', color: '#B0361A', bg: '#FBE6DF' },
+  { id: 'hot_yoga', plural: 'Hot yoga', single: 'Hot yoga', color: '#C0392B', bg: '#FBE3E0' },
+  { id: 'barre', plural: 'Barre', single: 'Barre', color: '#A23B72', bg: '#F7E3EE' },
+  { id: 'boxing', plural: 'Boxing', single: 'Boxing', color: '#3B3B4F', bg: '#E6E6EE' },
   { id: 'group_run', plural: 'Group runs', single: 'Group run', color: '#0E6A8C', bg: '#DDF0F7' },
   { id: 'dance_class', plural: 'Dance classes', single: 'Dance class', color: '#9C1F5E', bg: '#FBE4EF' },
   { id: 'dance', plural: 'Dance', single: 'Dance', color: '#B3166F', bg: '#FBE2F1' },
@@ -86,10 +89,11 @@ export const categoryInfo = (id: Category): CategoryInfo => CATEGORIES.find((c) 
 /** The four quick chips on Discover, after "All". */
 export const DISCOVER_CHIPS: Category[] = ['concert', 'workout', 'art', 'community'];
 
-/** Searching for one of these types also finds the types listed with it: "Art events" includes art walks, studio visits and art instruction; "Fitness classes" includes yoga, Pilates and spin. */
+/** Searching for one of these types also finds the types listed with it: "Art events" includes art walks, studio visits and art instruction; "Fitness classes" includes yoga, Pilates, spin, barre and boxing; "Yoga" includes hot yoga. */
 export const CATEGORY_INCLUDES: Partial<Record<Category, Category[]>> = {
   art_event: ['art_walk', 'studio_visit', 'art_instruction'],
-  workout: ['yoga', 'pilates', 'spin'],
+  workout: ['yoga', 'hot_yoga', 'pilates', 'spin', 'barre', 'boxing'],
+  yoga: ['hot_yoga'],
 };
 
 /** The chosen types plus the types each one includes. */

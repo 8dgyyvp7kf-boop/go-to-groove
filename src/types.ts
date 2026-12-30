@@ -46,7 +46,10 @@ export type Category =
   | 'studio_visit'
   | 'art_instruction'
   | 'seminar'
-  | 'spin';
+  | 'spin'
+  | 'barre'
+  | 'boxing'
+  | 'hot_yoga';
 
 export type Plan = 'going' | 'interested';
 export type Reminder = 'off' | '1d' | '3h' | '1h';
