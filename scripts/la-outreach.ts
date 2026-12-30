@@ -59,6 +59,19 @@ for (const e of LA_EVENTS) {
       ` where not exists (select 1 from public.events where source = 'web' and external_id = ${q(e.id)});`,
   );
 }
+// Shows read automatically from venue calendars ("imp-" ids): keep their details current, and take down any
+// that are no longer on the venue's calendar (cancelled or moved), unless the venue has claimed its listings.
+const importedIds = LA_EVENTS.filter((e) => e.id.startsWith('imp-'));
+for (const e of importedIds) {
+  sql.push(
+    `update public.events e set title = ${q(e.title)}, start_date = ${q(e.start)}, start_time = ${q(e.startTime)}, last_date = ${q(lastDate(e))}, ages = ${q(e.ages)}, ticket_url = ${q(e.ticketUrl)}, description = ${q(e.description)} ` +
+      `from public.organizers o where o.id = e.organizer_id and o.owner is null and e.source = 'web' and e.external_id = ${q(e.id)};`,
+  );
+}
+sql.push(
+  `delete from public.events e using public.organizers o where o.id = e.organizer_id and o.owner is null and e.source = 'web' and e.external_id like 'imp-%'` +
+    (importedIds.length ? ` and e.external_id not in (${importedIds.map((e) => q(e.id)).join(', ')})` : '') + ';',
+);
 sql.push('commit;', '');
 writeFileSync(new URL('seed.sql', out), sql.join('\n'));
 

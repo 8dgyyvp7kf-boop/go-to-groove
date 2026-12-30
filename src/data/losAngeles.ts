@@ -3,6 +3,7 @@
 // Every organizer below can claim their listings with a private link (see supabase/seed and outreach/).
 // Coordinates are approximate (to about a block), taken from the street address.
 import type { EventSeries, Venue } from '../types';
+import { IMPORTED_SHOWS } from './imported.ts';
 
 export const LA_CHECKED_ON = '2026-12-26';
 
@@ -74,6 +75,10 @@ export const LA_ORGANIZERS: LaOrganizer[] = [
   { id: "la-lacma", name: "LACMA", role: 'Venue', website: "https://www.lacma.org", contactUrl: "https://www.lacma.org" },
   { id: "la-advocartsy", name: "ADVOCARTSY", role: 'Venue', website: "https://advocartsy.com", contactUrl: "https://advocartsy.com" },
   { id: 'la-dtla-artnight', name: 'DTLA ArtNight (Downtown Center BID)', role: 'Promoter', website: 'https://downtownla.com/do/dtla-artnight', contactUrl: 'https://downtownla.com/do/dtla-artnight' },
+  // Venues read automatically by scripts/import-venues.mjs.
+  { id: 'imp-novo', name: 'The Novo', role: 'Venue', website: 'https://www.thenovodtla.com', contactUrl: 'https://www.thenovodtla.com' },
+  { id: 'imp-warfield', name: 'The Warfield', role: 'Venue', website: 'https://www.thewarfieldtheatre.com', contactUrl: 'https://www.thewarfieldtheatre.com' },
+  { id: 'imp-regency', name: 'The Regency Ballroom', role: 'Venue', website: 'https://www.theregencyballroom.com', contactUrl: 'https://www.theregencyballroom.com' },
 ];
 
 type LaVenue = Omit<Venue, 'dx' | 'dy'> & { lat: number; lng: number };
@@ -123,6 +128,9 @@ export const LA_VENUES: LaVenue[] = [
   { id: "la-v-lacma", name: "LACMA", type: "Museum", address: "5905 Wilshire Blvd, Los Angeles, CA 90036", lat: 34.0639, lng: -118.3592, organizerId: "la-lacma" },
   { id: "la-v-advocartsy", name: "ADVOCARTSY", type: "Gallery", address: "711 E 9th Pl, Suite A, Los Angeles, CA 90021", lat: 34.0345, lng: -118.246, organizerId: "la-advocartsy" },
   { id: 'la-v-emerging-artist-gallery', name: 'Emerging Artist Gallery (DTLA ArtNight)', type: 'Gallery', address: '125 W 4th St, Suite 102, Los Angeles, CA 90013', lat: 34.0490, lng: -118.2485, organizerId: 'la-dtla-artnight' },
+  { id: 'imp-v-novo', name: 'The Novo', type: 'Concert hall', address: '800 W Olympic Blvd, Los Angeles, CA 90015', lat: 34.0444, lng: -118.2648, organizerId: 'imp-novo' },
+  { id: 'imp-v-warfield', name: 'The Warfield', type: 'Concert hall', address: '982 Market St, San Francisco, CA 94102', lat: 37.7826, lng: -122.4100, organizerId: 'imp-warfield' },
+  { id: 'imp-v-regency', name: 'The Regency Ballroom', type: 'Concert hall', address: '1300 Van Ness Ave, San Francisco, CA 94109', lat: 37.7882, lng: -122.4214, organizerId: 'imp-regency' },
 ];
 
 const CHECK = 'Details from the official event page. Times and prices can change, so check there before you go.';
@@ -269,6 +277,12 @@ export const LA_EVENTS: EventSeries[] = [
   ev({ id: 'la-dtla-artnight-2027', title: 'DTLA ArtNight', category: 'art_walk', genres: [], venueId: 'la-v-emerging-artist-gallery', start: '2027-01-07', startTime: '18:00', endTime: '22:00', extraDates: ['2027-02-04'], free: false, ages: 'See event page', organizerId: 'la-dtla-artnight', ticketUrl: 'https://downtownla.com/do/dtla-artnight', note: 'Downtown’s monthly art walk on the first Thursday: more than 25 galleries open new shows. Start at the Emerging Artist Gallery on 4th Street.' }),
   ev({ id: 'la-cullors-olivas-opening', title: 'Patrisse Cullors and Noé Olivas: Don’t Ever Integrate – Opening Reception', category: 'art', genres: [], venueId: 'la-v-charlie-james', start: '2027-01-16', startTime: '17:00', endTime: '20:00', free: true, ages: 'All ages', organizerId: 'la-charlie-james', ticketUrl: 'https://www.cjamesgallery.com/exhibitions/donteverintegrate', note: 'The longtime collaborators behind the Crenshaw Dairy Mart collective show together again, at 969 Chung King Road. Runs through February 13, 2027.' }),
 ];
+
+// Shows read automatically from venue calendars (scripts/import-venues.mjs), minus any already listed by hand
+// at the same venue on the same day.
+for (const s of IMPORTED_SHOWS) {
+  if (!LA_EVENTS.some((e) => e.venueId === s.venueId && e.start === s.start)) LA_EVENTS.push(ev(s));
+}
 
 /** Listings that were cancelled or turned out wrong, by id: the next update takes them off the site. */
 export const LA_REMOVED: string[] = [];

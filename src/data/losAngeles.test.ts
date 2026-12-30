@@ -26,13 +26,15 @@ describe('Los Angeles listings', () => {
     }
   });
 
-  it('have unique ids and sit in the Los Angeles area', () => {
+  it('have unique ids and sit in California', () => {
     expect(new Set(LA_EVENTS.map((e) => e.id)).size).toBe(LA_EVENTS.length);
     for (const v of LA_VENUES) {
-      expect(v.lat).toBeGreaterThan(33.7);
-      expect(v.lat).toBeLessThan(34.4);
-      expect(v.lng).toBeGreaterThan(-118.7);
-      expect(v.lng).toBeLessThan(-117.9);
+      expect(v.lat, v.id).toBeGreaterThan(32.5);
+      expect(v.lat, v.id).toBeLessThan(42);
+      expect(v.lng, v.id).toBeGreaterThan(-124.5);
+      expect(v.lng, v.id).toBeLessThan(-114.1);
+      // Addresses say which city, so people (and the map) can tell LA from San Francisco.
+      expect(v.address, v.id).toMatch(/, CA\b/);
     }
   });
 
